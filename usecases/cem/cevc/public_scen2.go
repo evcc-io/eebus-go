@@ -158,7 +158,7 @@ func (e *CEVC) defaultPowerLimits(entity spineapi.EntityRemoteInterface) ([]ucap
 	paramDesc, err := evElectricalConnection.GetParameterDescriptionsForFilter(filter)
 	if err != nil || len(paramDesc) == 0 || paramDesc[0].ParameterId == nil {
 		logging.Log().Error("Error getting parameter descriptions:", err)
-		return nil, err
+		return nil, api.ErrDataNotAvailable
 	}
 
 	filter2 := model.ElectricalConnectionPermittedValueSetDataType{
@@ -167,11 +167,11 @@ func (e *CEVC) defaultPowerLimits(entity spineapi.EntityRemoteInterface) ([]ucap
 	permitted, err := evElectricalConnection.GetPermittedValueSetForFilter(filter2)
 	if err != nil || len(permitted) == 0 {
 		logging.Log().Error("Error getting permitted values:", err)
-		return nil, err
+		return nil, api.ErrDataNotAvailable
 	}
 
 	if len(permitted[0].PermittedValueSet) == 0 || len(permitted[0].PermittedValueSet[0].Range) == 0 || permitted[0].PermittedValueSet[0].Range[0].Max == nil {
-		text := "No permitted value set available"
+		text := "no permitted value set available"
 		logging.Log().Error(text)
 		return nil, errors.New(text)
 	}

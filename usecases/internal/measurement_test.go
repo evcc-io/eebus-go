@@ -521,7 +521,6 @@ func (s *InternalSuite) Test_MeasurementSinglePhaseSpecificDataForFilter() {
 	assert.Equal(s.T(), map[model.ElectricalConnectionPhaseNameType]float64{
 		model.ElectricalConnectionPhaseNameTypeNone: 10,
 	}, data)
-
 }
 
 func (s *InternalSuite) Test_MeasurementTotalPhaseSpecificDataForFilter() {
@@ -600,5 +599,4 @@ func (s *InternalSuite) Test_MeasurementTotalPhaseSpecificDataForFilter() {
 	)
 	assert.Nil(s.T(), err)
 	assert.Equal(s.T(), map[model.ElectricalConnectionPhaseNameType]float64{"abc": 10}, data)
-
 }

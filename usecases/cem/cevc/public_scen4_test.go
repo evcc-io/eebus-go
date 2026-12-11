@@ -1,6 +1,8 @@
 package cevc
 
 import (
+	"time"
+
 	"github.com/evcc-io/eebus-go/api"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
@@ -79,6 +81,42 @@ func (s *CemCEVCSuite) Test_ChargePlanConstaints() {
 
 	_, err = s.sut.ChargePlanConstraints(s.evEntity)
 	assert.Nil(s.T(), err)
+
+	data = &model.TimeSeriesListDataType{
+		TimeSeriesData: []model.TimeSeriesDataType{
+			{
+				TimeSeriesId: util.Ptr(model.TimeSeriesIdType(1)),
+				TimePeriod: &model.TimePeriodType{
+					StartTime: model.NewAbsoluteOrRelativeTimeType("PT0S"),
+				},
+				TimeSeriesSlot: []model.TimeSeriesSlotType{
+					{
+						TimeSeriesSlotId: util.Ptr(model.TimeSeriesSlotIdType(0)),
+						TimePeriod: &model.TimePeriodType{
+							StartTime: model.NewAbsoluteOrRelativeTimeType("PT0S"),
+						},
+						MaxValue: model.NewScaledNumberType(4201),
+					},
+					{
+						TimeSeriesSlotId: util.Ptr(model.TimeSeriesSlotIdType(1)),
+						TimePeriod: &model.TimePeriodType{
+							StartTime: model.NewAbsoluteOrRelativeTimeType("PT1H"),
+						},
+						MaxValue: model.NewScaledNumberType(4201),
+					},
+				},
+			},
+		},
+	}
+
+	_, fErr = rFeature.UpdateData(true, model.FunctionTypeTimeSeriesListData, data, nil, nil)
+	assert.Nil(s.T(), fErr)
+
+	constraints, err := s.sut.ChargePlanConstraints(s.evEntity)
+	assert.Nil(s.T(), err)
+	assert.Len(s.T(), constraints, 2)
+	assert.InDelta(s.T(), time.Hour, constraints[0].Duration, float64(time.Second))
+	assert.Equal(s.T(), time.Duration(0), constraints[1].Duration)
 }
 
 func (s *CemCEVCSuite) Test_ChargePlan() {
@@ -163,6 +201,13 @@ func (s *CemCEVCSuite) Test_ChargePlan() {
 						MinValue: model.NewScaledNumberType(0),
 						MaxValue: model.NewScaledNumberType(10),
 					},
+					{
+						TimeSeriesSlotId: util.Ptr(model.TimeSeriesSlotIdType(2)),
+						TimePeriod: &model.TimePeriodType{
+							EndTime: model.NewAbsoluteOrRelativeTimeType("PT2M"),
+						},
+						Value: model.NewScaledNumberType(5),
+					},
 				},
 			},
 		},
@@ -171,8 +216,12 @@ func (s *CemCEVCSuite) Test_ChargePlan() {
 	_, fErr = rFeature.UpdateData(true, model.FunctionTypeTimeSeriesListData, timeData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	_, err = s.sut.ChargePlan(s.evEntity)
+	plan, err := s.sut.ChargePlan(s.evEntity)
 	assert.Nil(s.T(), err)
+	assert.Len(s.T(), plan.Slots, 3)
+	assert.InDelta(s.T(), 30*time.Second, plan.Slots[1].End.Sub(plan.Slots[1].Start), float64(time.Second))
+	assert.Equal(s.T(), plan.Slots[1].End, plan.Slots[2].Start)
+	assert.InDelta(s.T(), time.Minute, plan.Slots[2].End.Sub(plan.Slots[2].Start), float64(time.Second))
 }
 
 func (s *CemCEVCSuite) Test_ChargePlanConstraintsEvent() {

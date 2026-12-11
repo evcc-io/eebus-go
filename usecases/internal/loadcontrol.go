@@ -83,12 +83,12 @@ func LoadControlLimits(
 		}
 
 		if paramDesc == nil || limitDesc == nil || limitDesc.LimitId == nil {
-			return
+			continue
 		}
 
 		limitIdData, err := evLoadControl.GetLimitDataForId(*limitDesc.LimitId)
 		if err != nil {
-			return
+			continue
 		}
 
 		var limitValue float64
@@ -199,7 +199,7 @@ func WriteLoadControlLimit(
 			}
 		}
 		if errCB := loadControl.AddResponseCallback(*msgCounter, cb); errCB != nil {
-			logging.Log().Debug("Failed to add response callback for msgCounter %v: %v", msgCounter, errCB)
+			logging.Log().Debugf("Failed to add response callback for msgCounter %v: %v", *msgCounter, errCB)
 		}
 	}
 
@@ -326,7 +326,7 @@ func WriteLoadControlPhaseLimits(
 		}
 
 		if errCB := loadControl.AddResponseCallback(*msgCounter, cb); errCB != nil {
-			logging.Log().Debug("Failed to add response callback for msgCounter %v: %v", msgCounter, errCB)
+			logging.Log().Debugf("Failed to add response callback for msgCounter %v: %v", *msgCounter, errCB)
 		}
 	}
 
