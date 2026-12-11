@@ -28,6 +28,13 @@ func (e *MRCSF) HandleEvent(payload spineapi.EventPayload) {
 	case *model.HvacSystemFunctionDescriptionListDataType:
 		e.hvacSystemFunctionDescriptionDataUpdate(payload.Entity)
 
+	case *model.HvacSystemFunctionOperationModeRelationListDataType,
+		*model.HvacOperationModeDescriptionListDataType:
+		// OperationModes needs both, and they may arrive after the system function data
+		if e.EventCB != nil {
+			e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateOperationMode)
+		}
+
 	case *model.HvacSystemFunctionListDataType:
 		e.hvacSystemFunctionDataUpdate(payload)
 	}
@@ -69,7 +76,12 @@ func (e *MRCSF) hvacSystemFunctionDescriptionDataUpdate(entity spineapi.EntityRe
 // the HVAC system function data of a device was updated
 func (e *MRCSF) hvacSystemFunctionDataUpdate(payload spineapi.EventPayload) {
 	if hvac, err := client.NewHvac(e.LocalEntity, payload.Entity); err == nil {
-		filter := model.HvacSystemFunctionDataType{}
+		systemFunctionId, err := e.systemFunctionId(payload.Entity)
+		if err != nil {
+			return
+		}
+
+		filter := model.HvacSystemFunctionDataType{SystemFunctionId: &systemFunctionId}
 		if hvac.CheckEventPayloadDataForFilter(payload.Data, filter) && e.EventCB != nil {
 			e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateOperationMode)
 		}

@@ -285,7 +285,6 @@ func (e *MPC) configureMonitorPower(
 		}
 		e.powerConfig.ValueConstraintsPerPhase[phase].MeasurementId = e.acPowerPerPhase[phase]
 		*measurementsConstraintData = append(*measurementsConstraintData, *e.powerConfig.ValueConstraintsPerPhase[phase])
-
 	}
 
 	return nil
@@ -400,7 +399,6 @@ func (e *MPC) configureMonitorCurrent(
 		}
 		e.currentConfig.ValueConstraintsPerPhase[phase].MeasurementId = e.acCurrentPerPhase[phase]
 		*measurementsConstraintData = append(*measurementsConstraintData, *e.currentConfig.ValueConstraintsPerPhase[phase])
-
 	}
 
 	return nil

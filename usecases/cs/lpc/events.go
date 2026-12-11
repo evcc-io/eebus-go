@@ -2,6 +2,7 @@ package lpc
 
 import (
 	"maps"
+	"time"
 
 	"github.com/evcc-io/eebus-go/features/client"
 	"github.com/evcc-io/eebus-go/features/server"
@@ -28,15 +29,23 @@ func (e *LPC) HandleEvent(payload spineapi.EventPayload) {
 		return
 	}
 
-	// did we receive a binding to the loadControl server and the
-	// heartbeatWorkaround is required?
+	// the entity binding to the loadControl server is the Energy Guard, take its heartbeat
 	if payload.EventType == spineapi.EventTypeBindingChange &&
 		payload.ChangeType == spineapi.ElementChangeAdd &&
 		payload.LocalFeature != nil &&
 		payload.LocalFeature.Type() == model.FeatureTypeTypeLoadControl &&
 		payload.LocalFeature.Role() == model.RoleTypeServer {
-		e.subscribeHeartbeatWorkaround(payload)
+		e.subscribeHeartbeat(payload.Entity)
 		return
+	}
+
+	if payload.EventType == spineapi.EventTypeDataChange &&
+		payload.Function == model.FunctionTypeDeviceDiagnosisHeartbeatData {
+		e.heartbeatMux.Lock()
+		if payload.Entity == e.heartbeatEntity {
+			e.heartbeatReceived = time.Now()
+		}
+		e.heartbeatMux.Unlock()
 	}
 
 	if internal.IsHeartbeat(payload) && e.EventCB != nil {
@@ -105,35 +114,20 @@ func (e *LPC) deviceConnected(payload spineapi.EventPayload) {
 		return
 	}
 
-	// we only found one matching entity, as it should be, subscribe
+	// we only found one matching entity, as it should be, subscribe unless another device already provides the heartbeat
+	// with more than one matching entity, the entity that requests a binding to the local loadControl server is used
 	if len(deviceDiagEntities) == 1 {
-		if localDeviceDiag, err := client.NewDeviceDiagnosis(e.LocalEntity, deviceDiagEntities[0]); err == nil {
-			e.heartbeatMux.Lock()
-			e.heartbeatDiag = localDeviceDiag
-			e.heartbeatMux.Unlock()
-			if !localDeviceDiag.HasSubscription() {
-				if _, err := localDeviceDiag.Subscribe(); err != nil {
-					logging.Log().Debug(err)
-				}
-			}
+		e.heartbeatMux.Lock()
+		taken := e.heartbeatEntity != nil
+		e.heartbeatMux.Unlock()
 
-			if _, err := localDeviceDiag.RequestHeartbeat(); err != nil {
-				logging.Log().Debug(err)
-			}
+		if !taken {
+			e.subscribeHeartbeat(deviceDiagEntities[0])
 		}
-
-		return
 	}
-
-	// we found more than one matching entity, this is not good
-	// according to KEO the subscription should be done on the entity that requests a binding to
-	// the local loadControlLimit server feature
-	e.heartbeatMux.Lock()
-	e.heartbeatKeoWorkaround = true
-	e.heartbeatMux.Unlock()
 }
 
-// a remote device was disconnected, drop its pending write approvals
+// a remote device was disconnected, drop its pending write approvals and heartbeat source
 func (e *LPC) deviceDisconnected(payload spineapi.EventPayload) {
 	fromDevice := func(_ model.MsgCounterType, msg *spineapi.Message) bool {
 		return msg.DeviceRemote.Ski() == payload.Ski
@@ -146,30 +140,42 @@ func (e *LPC) deviceDisconnected(payload spineapi.EventPayload) {
 	e.pendingDeviceConfigMux.Lock()
 	maps.DeleteFunc(e.pendingDeviceConfigs, fromDevice)
 	e.pendingDeviceConfigMux.Unlock()
+
+	e.heartbeatMux.Lock()
+	if e.heartbeatEntity != nil && e.heartbeatEntity.Device().Ski() == payload.Ski {
+		e.heartbeatEntity = nil
+	}
+	e.heartbeatMux.Unlock()
 }
 
-// subscribe to the DeviceDiagnosis Server of the entity that created a binding
-func (e *LPC) subscribeHeartbeatWorkaround(payload spineapi.EventPayload) {
+// use the DeviceDiagnosis Server of the given entity as heartbeat source
+func (e *LPC) subscribeHeartbeat(entity spineapi.EntityRemoteInterface) {
 	e.heartbeatMux.Lock()
-	keoWorkaround := e.heartbeatKeoWorkaround
+	current := e.heartbeatEntity
 	e.heartbeatMux.Unlock()
 
-	// is the workaround is needed?
-	if keoWorkaround {
-		if localDeviceDiag, err := client.NewDeviceDiagnosis(e.LocalEntity, payload.Entity); err == nil {
-			e.heartbeatMux.Lock()
-			e.heartbeatDiag = localDeviceDiag
-			e.heartbeatMux.Unlock()
-			if !localDeviceDiag.HasSubscription() {
-				if _, err := localDeviceDiag.Subscribe(); err != nil {
-					logging.Log().Debug(err)
-				}
-			}
+	if entity == current {
+		return
+	}
 
-			if _, err := localDeviceDiag.RequestHeartbeat(); err != nil {
-				logging.Log().Debug(err)
-			}
+	localDeviceDiag, err := client.NewDeviceDiagnosis(e.LocalEntity, entity)
+	if err != nil {
+		return
+	}
+
+	e.heartbeatMux.Lock()
+	e.heartbeatEntity = entity
+	e.heartbeatReceived = time.Time{}
+	e.heartbeatMux.Unlock()
+
+	if !localDeviceDiag.HasSubscription() {
+		if _, err := localDeviceDiag.Subscribe(); err != nil {
+			logging.Log().Debug(err)
 		}
+	}
+
+	if _, err := localDeviceDiag.RequestHeartbeat(); err != nil {
+		logging.Log().Debug(err)
 	}
 }
 
