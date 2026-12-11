@@ -88,6 +88,9 @@ func main() {
 			model.EntityTypeTypeCEM,
 		},
 		23292, certificate, time.Second*4, nil, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
 	if *iface != "" {
 		configuration.SetInterfaces([]string{*iface})
 		log.Printf("waiting until %v is up", iface)
@@ -148,7 +151,7 @@ func main() {
 	}
 
 	ctx, cancelCtx := context.WithCancel(context.Background())
-	if err = r.Listen(ctx, "tcp", net.JoinHostPort("::", strconv.Itoa(3393))); err != nil {
+	if err = r.Listen(ctx, "tcp", net.JoinHostPort("localhost", strconv.Itoa(3393))); err != nil {
 		log.Fatal(err)
 	}
 	log.Print("Started")

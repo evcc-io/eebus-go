@@ -140,6 +140,22 @@ func (s *DeviceConfigurationSuite) Test_CheckEventPayloadDataForFilter() {
 	assert.True(s.T(), exists)
 	exists = s.remoteSut.CheckEventPayloadDataForFilter(keyData, filter)
 	assert.True(s.T(), exists)
+
+	keyData = &model.DeviceConfigurationKeyValueListDataType{
+		DeviceConfigurationKeyValueData: []model.DeviceConfigurationKeyValueDataType{
+			{
+				KeyId: util.Ptr(model.DeviceConfigurationKeyIdType(1)),
+				Value: &model.DeviceConfigurationKeyValueValueType{
+					Duration: model.NewDurationType(2 * time.Hour),
+				},
+			},
+		},
+	}
+
+	exists = s.localSut.CheckEventPayloadDataForFilter(keyData, filter)
+	assert.False(s.T(), exists)
+	exists = s.remoteSut.CheckEventPayloadDataForFilter(keyData, filter)
+	assert.False(s.T(), exists)
 }
 
 func (s *DeviceConfigurationSuite) Test_DescriptionForKeyId() {
@@ -307,6 +323,25 @@ func (s *DeviceConfigurationSuite) Test_GetValueForKey() {
 	assert.NotNil(s.T(), err)
 	assert.Nil(s.T(), value)
 	value, err = s.remoteSut.GetKeyValueDataForFilter(filter)
+	assert.NotNil(s.T(), err)
+	assert.Nil(s.T(), value)
+}
+
+func (s *DeviceConfigurationSuite) Test_GetValueForKey_DescriptionWithoutKeyId() {
+	keyName := model.DeviceConfigurationKeyNameTypeFailsafeConsumptionActivePowerLimit
+	descData := &model.DeviceConfigurationKeyValueDescriptionListDataType{
+		DeviceConfigurationKeyValueDescriptionData: []model.DeviceConfigurationKeyValueDescriptionDataType{
+			{
+				KeyName:   util.Ptr(keyName),
+				ValueType: util.Ptr(model.DeviceConfigurationKeyValueTypeTypeScaledNumber),
+			},
+		},
+	}
+	_, fErr := s.remoteFeature.UpdateData(true, model.FunctionTypeDeviceConfigurationKeyValueDescriptionListData, descData, nil, nil)
+	assert.Nil(s.T(), fErr)
+	s.addData()
+
+	value, err := s.remoteSut.GetKeyValueDataForFilter(model.DeviceConfigurationKeyValueDescriptionDataType{KeyName: &keyName})
 	assert.NotNil(s.T(), err)
 	assert.Nil(s.T(), value)
 }
