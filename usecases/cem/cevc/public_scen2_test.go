@@ -51,6 +51,16 @@ func (s *CemCEVCSuite) Test_TimeSlotConstraints() {
 	assert.Equal(s.T(), time.Duration(1*time.Hour), constraints.MaxSlotDuration)
 	assert.Equal(s.T(), time.Duration(1*time.Minute), constraints.SlotDurationStepSize)
 	assert.Equal(s.T(), err, nil)
+
+	// an empty constraints list must not panic
+	constData = &model.TimeSeriesConstraintsListDataType{
+		TimeSeriesConstraintsData: []model.TimeSeriesConstraintsDataType{},
+	}
+	_, fErr = rFeature.UpdateData(true, model.FunctionTypeTimeSeriesConstraintsListData, constData, nil, nil)
+	assert.Nil(s.T(), fErr)
+
+	_, err = s.sut.TimeSlotConstraints(s.evEntity)
+	assert.NotNil(s.T(), err)
 }
 
 func (s *CemCEVCSuite) Test_WritePowerLimits() {
@@ -84,6 +94,27 @@ func (s *CemCEVCSuite) Test_WritePowerLimits() {
 			{
 				ElectricalConnectionId: util.Ptr(model.ElectricalConnectionIdType(0)),
 				ParameterId:            util.Ptr(model.ElectricalConnectionParameterIdType(0)),
+			},
+		},
+	}
+
+	_, fErr = rFeature.UpdateData(true, model.FunctionTypeElectricalConnectionPermittedValueSetListData, elPermDesc, nil, nil)
+	assert.Nil(s.T(), fErr)
+
+	err = s.sut.WritePowerLimits(s.evEntity, data)
+	assert.NotNil(s.T(), err)
+
+	// a range without a max value must not panic
+	elPermDesc = &model.ElectricalConnectionPermittedValueSetListDataType{
+		ElectricalConnectionPermittedValueSetData: []model.ElectricalConnectionPermittedValueSetDataType{
+			{
+				ElectricalConnectionId: util.Ptr(model.ElectricalConnectionIdType(0)),
+				ParameterId:            util.Ptr(model.ElectricalConnectionParameterIdType(0)),
+				PermittedValueSet: []model.ScaledNumberSetType{
+					{
+						Range: []model.ScaledNumberRangeType{{}},
+					},
+				},
 			},
 		},
 	}
