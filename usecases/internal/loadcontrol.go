@@ -83,12 +83,16 @@ func LoadControlLimits(
 		}
 
 		if paramDesc == nil || limitDesc == nil || limitDesc.LimitId == nil {
-			return
+			// This phase has no limit to report; the phases collected so far
+			// still are (see the doc comment: one available phase is enough).
+			continue
 		}
 
 		limitIdData, err := evLoadControl.GetLimitDataForId(*limitDesc.LimitId)
 		if err != nil {
-			return
+			// Same as above: a phase whose limit data is missing must not
+			// discard the other phases.
+			continue
 		}
 
 		var limitValue float64
