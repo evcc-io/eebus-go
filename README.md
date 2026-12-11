@@ -28,12 +28,6 @@ HVAC use cases for the configuration or monitoring appliance, e.g. a CEM, which 
 
 Writes follow the specification: an operation mode is only written when the remote device marks it changeable. `features/client` adds the `Hvac` and `Setpoint` client features used by these use cases.
 
-### Fixes
-
-- Inactive load control limits no longer require a value (port of enbility/eebus-go#271)
-- LPC/LPP: pending write approvals are dropped when the remote device disconnects, and the heartbeat diagnosis state is guarded against data races
-- CEVC: guards against a missing maximum power value and empty time slot, incentive and energy demand lists
-
 ## Introduction
 
 This library provides a foundation for implementing [EEBUS](https://eebus.org) use cases in [go](https://golang.org). It uses the SHIP implementation [ship-go](https://github.com/evcc-io/ship-go) and the SPINE implementation [spine-go](https://github.com/evcc-io/spine-go).
