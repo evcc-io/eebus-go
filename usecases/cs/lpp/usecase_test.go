@@ -27,11 +27,12 @@ func (s *CsLPPSuite) Test_loadControlServerAndLimitId() {
 }
 
 func (s *CsLPPSuite) Test_loadControlWriteCB() {
-	msg := &spineapi.Message{}
+	msg0 := &spineapi.Message{}
 
-	s.sut.loadControlWriteCB(msg)
+	s.sut.loadControlWriteCB(msg0)
+	assert.False(s.T(), s.eventCalled)
 
-	msg = &spineapi.Message{
+	msg1 := &spineapi.Message{
 		RequestHeader: &model.HeaderType{
 			MsgCounter: util.Ptr(model.MsgCounterType(500)),
 		},
@@ -42,40 +43,97 @@ func (s *CsLPPSuite) Test_loadControlWriteCB() {
 		EntityRemote: s.monitoredEntity,
 	}
 
-	s.sut.loadControlWriteCB(msg)
+	s.sut.loadControlWriteCB(msg1)
+	assert.False(s.T(), s.eventCalled)
 
-	msg.Cmd = model.CmdType{
-		LoadControlLimitListData: &model.LoadControlLimitListDataType{
-			LoadControlLimitData: []model.LoadControlLimitDataType{},
+	msg2 := &spineapi.Message{
+		RequestHeader: &model.HeaderType{
+			MsgCounter: util.Ptr(model.MsgCounterType(501)),
 		},
-	}
-
-	s.sut.loadControlWriteCB(msg)
-
-	msg.Cmd = model.CmdType{
-		LoadControlLimitListData: &model.LoadControlLimitListDataType{
-			LoadControlLimitData: []model.LoadControlLimitDataType{
-				{},
+		Cmd: model.CmdType{
+			LoadControlLimitListData: &model.LoadControlLimitListDataType{
+				LoadControlLimitData: []model.LoadControlLimitDataType{},
 			},
 		},
+		DeviceRemote: s.remoteDevice,
+		EntityRemote: s.monitoredEntity,
 	}
 
-	s.sut.loadControlWriteCB(msg)
+	s.sut.loadControlWriteCB(msg2)
+	assert.False(s.T(), s.eventCalled)
 
-	msg.Cmd = model.CmdType{
-		LoadControlLimitListData: &model.LoadControlLimitListDataType{
-			LoadControlLimitData: []model.LoadControlLimitDataType{
-				{
-					LimitId:       util.Ptr(model.LoadControlLimitIdType(0)),
-					IsLimitActive: util.Ptr(true),
-					Value:         model.NewScaledNumberType(1000),
-					TimePeriod:    model.NewTimePeriodTypeWithRelativeEndTime(time.Minute * 2),
+	msg3 := &spineapi.Message{
+		RequestHeader: &model.HeaderType{
+			MsgCounter: util.Ptr(model.MsgCounterType(502)),
+		},
+		Cmd: model.CmdType{
+			LoadControlLimitListData: &model.LoadControlLimitListDataType{
+				LoadControlLimitData: []model.LoadControlLimitDataType{
+					{},
 				},
 			},
 		},
+		DeviceRemote: s.remoteDevice,
+		EntityRemote: s.monitoredEntity,
 	}
 
-	s.sut.loadControlWriteCB(msg)
+	s.sut.loadControlWriteCB(msg3)
+	assert.False(s.T(), s.eventCalled)
+
+	msg4 := &spineapi.Message{
+		RequestHeader: &model.HeaderType{
+			MsgCounter: util.Ptr(model.MsgCounterType(503)),
+		},
+		Cmd: model.CmdType{
+			LoadControlLimitListData: &model.LoadControlLimitListDataType{
+				LoadControlLimitData: []model.LoadControlLimitDataType{
+					{
+						LimitId:       util.Ptr(model.LoadControlLimitIdType(0)),
+						IsLimitActive: util.Ptr(true),
+						Value:         model.NewScaledNumberType(1000),
+						TimePeriod:    model.NewTimePeriodTypeWithRelativeEndTime(time.Minute * 2),
+					},
+				},
+			},
+		},
+		DeviceRemote: s.remoteDevice,
+		EntityRemote: s.monitoredEntity,
+	}
+
+	s.sut.loadControlWriteCB(msg4)
+	assert.True(s.T(), s.eventCalled)
+	s.eventCalled = false
+
+	msg5 := &spineapi.Message{
+		RequestHeader: &model.HeaderType{
+			MsgCounter: util.Ptr(model.MsgCounterType(504)),
+		},
+		Cmd: model.CmdType{
+			Filter: []model.FilterType{
+				{
+					CmdControl: &model.CmdControlType{
+						Partial: util.Ptr(model.ElementTagType{}),
+					},
+				},
+			},
+			LoadControlLimitListData: &model.LoadControlLimitListDataType{
+				LoadControlLimitData: []model.LoadControlLimitDataType{
+					{
+						LimitId:       util.Ptr(model.LoadControlLimitIdType(0)),
+						IsLimitActive: util.Ptr(true),
+						Value:         model.NewScaledNumberType(5000),
+						TimePeriod:    model.NewTimePeriodTypeWithRelativeEndTime(time.Hour * 3),
+					},
+				},
+			},
+		},
+		DeviceRemote: s.remoteDevice,
+		EntityRemote: s.monitoredEntity,
+	}
+
+	s.sut.loadControlWriteCB(msg5)
+	assert.True(s.T(), s.eventCalled)
+	s.eventCalled = false
 }
 
 func (s *CsLPPSuite) Test_deviceConfigurationWriteCB() {
@@ -168,4 +226,70 @@ func (s *CsLPPSuite) Test_deviceConfigurationWriteCB() {
 
 func (s *CsLPPSuite) Test_UpdateUseCaseAvailability() {
 	s.sut.UpdateUseCaseAvailability(true)
+}
+
+func (s *CsLPPSuite) Test_PendingWritesRemovedOnDisconnect() {
+	limitMsg := &spineapi.Message{
+		RequestHeader: &model.HeaderType{
+			MsgCounter: util.Ptr(model.MsgCounterType(700)),
+		},
+		Cmd: model.CmdType{
+			LoadControlLimitListData: &model.LoadControlLimitListDataType{
+				LoadControlLimitData: []model.LoadControlLimitDataType{
+					{
+						LimitId:       util.Ptr(model.LoadControlLimitIdType(0)),
+						IsLimitActive: util.Ptr(true),
+						Value:         model.NewScaledNumberType(1000),
+						TimePeriod:    model.NewTimePeriodTypeWithRelativeEndTime(time.Minute * 2),
+					},
+				},
+			},
+		},
+		DeviceRemote: s.remoteDevice,
+		EntityRemote: s.monitoredEntity,
+	}
+	configMsg := &spineapi.Message{
+		RequestHeader: &model.HeaderType{
+			MsgCounter: util.Ptr(model.MsgCounterType(701)),
+		},
+		Cmd: model.CmdType{
+			DeviceConfigurationKeyValueListData: &model.DeviceConfigurationKeyValueListDataType{
+				DeviceConfigurationKeyValueData: []model.DeviceConfigurationKeyValueDataType{
+					{
+						KeyId: util.Ptr(model.DeviceConfigurationKeyIdType(0)),
+						Value: &model.DeviceConfigurationKeyValueValueType{
+							ScaledNumber: model.NewScaledNumberType(1000),
+						},
+					},
+				},
+			},
+		},
+		DeviceRemote: s.remoteDevice,
+		EntityRemote: s.monitoredEntity,
+	}
+
+	s.sut.loadControlWriteCB(limitMsg)
+	s.sut.deviceConfigurationWriteCB(configMsg)
+	assert.Equal(s.T(), 1, len(s.sut.PendingProductionLimits()))
+	assert.Equal(s.T(), 1, len(s.sut.PendingDeviceConfigurations()))
+
+	s.sut.HandleEvent(spineapi.EventPayload{
+		Ski:        remoteSki,
+		Device:     s.remoteDevice,
+		EventType:  spineapi.EventTypeDeviceChange,
+		ChangeType: spineapi.ElementChangeRemove,
+	})
+	assert.Equal(s.T(), 0, len(s.sut.PendingProductionLimits()))
+	assert.Equal(s.T(), 0, len(s.sut.PendingDeviceConfigurations()))
+
+	// message counters restart after a reconnect, a reused counter must require approval again
+	s.eventCalled = false
+	s.sut.loadControlWriteCB(limitMsg)
+	assert.True(s.T(), s.eventCalled)
+	assert.Equal(s.T(), 1, len(s.sut.PendingProductionLimits()))
+
+	s.eventCalled = false
+	s.sut.deviceConfigurationWriteCB(configMsg)
+	assert.True(s.T(), s.eventCalled)
+	assert.Equal(s.T(), 1, len(s.sut.PendingDeviceConfigurations()))
 }
