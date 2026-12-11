@@ -4,7 +4,7 @@ go 1.25.0
 
 require (
 	github.com/evcc-io/ship-go v0.6.1-0.20261211124400-465cecb4bca6
-	github.com/evcc-io/spine-go v0.7.1-0.20261211160359-67458b055d9b
+	github.com/evcc-io/spine-go v0.7.1-0.20261211223644-4fab3dfbfebc
 	github.com/stretchr/testify v1.11.1
 	golang.org/x/exp/jsonrpc2 v0.0.0-20240909161429-701f63a606c0
 )
