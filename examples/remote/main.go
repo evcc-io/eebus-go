@@ -88,6 +88,9 @@ func main() {
 			model.EntityTypeTypeCEM,
 		},
 		23292, certificate, time.Second*4, nil, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
 	if *iface != "" {
 		configuration.SetInterfaces([]string{*iface})
 		log.Printf("waiting until %v is up", iface)

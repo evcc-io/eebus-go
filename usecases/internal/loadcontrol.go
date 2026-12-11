@@ -83,15 +83,11 @@ func LoadControlLimits(
 		}
 
 		if paramDesc == nil || limitDesc == nil || limitDesc.LimitId == nil {
-			// This phase has no limit to report; the phases collected so far
-			// still are (see the doc comment: one available phase is enough).
 			continue
 		}
 
 		limitIdData, err := evLoadControl.GetLimitDataForId(*limitDesc.LimitId)
 		if err != nil {
-			// Same as above: a phase whose limit data is missing must not
-			// discard the other phases.
 			continue
 		}
 
@@ -203,7 +199,7 @@ func WriteLoadControlLimit(
 			}
 		}
 		if errCB := loadControl.AddResponseCallback(*msgCounter, cb); errCB != nil {
-			logging.Log().Debug("Failed to add response callback for msgCounter %v: %v", msgCounter, errCB)
+			logging.Log().Debugf("Failed to add response callback for msgCounter %v: %v", *msgCounter, errCB)
 		}
 	}
 
@@ -330,7 +326,7 @@ func WriteLoadControlPhaseLimits(
 		}
 
 		if errCB := loadControl.AddResponseCallback(*msgCounter, cb); errCB != nil {
-			logging.Log().Debug("Failed to add response callback for msgCounter %v: %v", msgCounter, errCB)
+			logging.Log().Debugf("Failed to add response callback for msgCounter %v: %v", *msgCounter, errCB)
 		}
 	}
 

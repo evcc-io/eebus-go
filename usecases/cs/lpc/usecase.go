@@ -3,9 +3,9 @@ package lpc
 import (
 	"errors"
 	"sync"
+	"time"
 
 	"github.com/evcc-io/eebus-go/api"
-	features "github.com/evcc-io/eebus-go/features/client"
 	"github.com/evcc-io/eebus-go/features/server"
 	ucapi "github.com/evcc-io/eebus-go/usecases/api"
 	"github.com/evcc-io/eebus-go/usecases/internal"
@@ -25,10 +25,9 @@ type LPC struct {
 	pendingDeviceConfigMux sync.Mutex
 	pendingDeviceConfigs   map[model.MsgCounterType]*spineapi.Message
 
-	heartbeatMux  sync.Mutex
-	heartbeatDiag *features.DeviceDiagnosis
-
-	heartbeatKeoWorkaround bool // required because KEO Stack uses multiple identical entities for the same functionality, and it is not clear which to use
+	heartbeatMux      sync.Mutex
+	heartbeatEntity   spineapi.EntityRemoteInterface
+	heartbeatReceived time.Time // local receipt time, the heartbeat timestamp is set by the remote clock
 }
 
 var _ ucapi.CsLPCInterface = (*LPC)(nil)
@@ -107,16 +106,14 @@ func (e *LPC) loadControlServerAndLimitId() (lc *server.LoadControl, limitid mod
 		ScopeType:      util.Ptr(model.ScopeTypeTypeActivePowerLimit),
 	}
 	descriptions, err := lc.GetLimitDescriptionsForFilter(filter)
-	if err != nil || len(descriptions) != 1 || descriptions[0].LimitId == nil {
+	if err != nil {
 		return
 	}
-	description := descriptions[0]
-
-	if description.LimitId == nil {
-		return
+	if len(descriptions) != 1 || descriptions[0].LimitId == nil {
+		return lc, limitid, api.ErrDataNotAvailable
 	}
 
-	return lc, *description.LimitId, nil
+	return lc, *descriptions[0].LimitId, nil
 }
 
 func (e *LPC) approveOrDenyConsumptionLimit(msg *spineapi.Message, approve bool, reason string) {
@@ -141,12 +138,17 @@ func (e *LPC) loadControlWriteCB(msg *spineapi.Message) {
 	if msg.RequestHeader == nil || msg.RequestHeader.MsgCounter == nil ||
 		msg.Cmd.LoadControlLimitListData == nil {
 		logging.Log().Debug("LPC loadControlWriteCB: invalid message")
+		// without a msg counter spine has no pending approval to answer
+		if msg.RequestHeader != nil && msg.RequestHeader.MsgCounter != nil {
+			go e.approveOrDenyConsumptionLimit(msg, false, "invalid message")
+		}
 		return
 	}
 
 	_, limitId, err := e.loadControlServerAndLimitId()
 	if err != nil {
 		logging.Log().Debug("LPC loadControlWriteCB: error getting limit id")
+		go e.approveOrDenyConsumptionLimit(msg, false, "limit not available")
 		return
 	}
 
@@ -155,6 +157,7 @@ func (e *LPC) loadControlWriteCB(msg *spineapi.Message) {
 	// we assume there is always only one limit
 	if data == nil || len(data.LoadControlLimitData) == 0 {
 		logging.Log().Debug("LPC loadControlWriteCB: no data")
+		go e.approveOrDenyConsumptionLimit(msg, false, "no data")
 		return
 	}
 
@@ -171,9 +174,16 @@ func (e *LPC) loadControlWriteCB(msg *spineapi.Message) {
 			e.pendingLimits[*msg.RequestHeader.MsgCounter] = msg
 			internal.ExpirePendingWrite(&e.pendingMux, e.pendingLimits, msg)
 			e.pendingMux.Unlock()
-			e.EventCB(msg.DeviceRemote.Ski(), msg.DeviceRemote, msg.EntityRemote, LimitWriteApprovalRequired)
+			if e.EventCB != nil {
+				e.EventCB(msg.DeviceRemote.Ski(), msg.DeviceRemote, msg.EntityRemote, LimitWriteApprovalRequired)
+			}
 			return
 		}
+
+		// pending writes are keyed by message counter only, so a colliding write can not be offered for approval
+		e.pendingMux.Unlock()
+		go e.approveOrDenyConsumptionLimit(msg, false, "message counter already pending")
+		return
 	}
 	e.pendingMux.Unlock()
 
@@ -208,6 +218,9 @@ func (e *LPC) deviceConfigurationWriteCB(msg *spineapi.Message) {
 	approvalRequired, err := internal.ConfigurationWriteRequiresApproval(msg, e.LocalEntity, configsToApprove)
 	if err != nil {
 		logging.Log().Errorf("LPC deviceConfigurationWriteCB: %s", err.Error())
+		if msg.RequestHeader != nil && msg.RequestHeader.MsgCounter != nil {
+			go e.approveOrDenyDeviceConfiguration(msg, false, err.Error())
+		}
 		return
 	}
 
@@ -218,10 +231,13 @@ func (e *LPC) deviceConfigurationWriteCB(msg *spineapi.Message) {
 			internal.ExpirePendingWrite(&e.pendingDeviceConfigMux, e.pendingDeviceConfigs, msg)
 			// Unlock before calling EventCB to avoid deadlock (EventCB will need to read pendingDeviceConfigs)
 			e.pendingDeviceConfigMux.Unlock()
-			e.EventCB(msg.DeviceRemote.Ski(), msg.DeviceRemote, msg.EntityRemote, ConfigurationWriteApprovalRequired)
+			if e.EventCB != nil {
+				e.EventCB(msg.DeviceRemote.Ski(), msg.DeviceRemote, msg.EntityRemote, ConfigurationWriteApprovalRequired)
+			}
 			return
 		}
 		e.pendingDeviceConfigMux.Unlock()
+		go e.approveOrDenyDeviceConfiguration(msg, false, "message counter already pending")
 		return
 	}
 
@@ -325,20 +341,21 @@ func (e *LPC) AddFeatures() error {
 		return err
 	}
 
-	value = &model.DeviceConfigurationKeyValueValueType{
-		Duration: model.NewDurationType(0),
-	}
-	if err := dcs.UpdateKeyValueDataForFilter(
-		model.DeviceConfigurationKeyValueDataType{
-			Value:             value,
-			IsValueChangeable: util.Ptr(true),
-		},
-		nil,
-		model.DeviceConfigurationKeyValueDescriptionDataType{
-			KeyName: util.Ptr(model.DeviceConfigurationKeyNameTypeFailsafeDurationMinimum),
-		},
-	); err != nil {
-		return err
+	// LPC and LPP share this value: keep an existing one, else preset the spec minimum of 2h
+	if _, err := dcs.GetKeyValueDataForFilter(filter); err != nil {
+		value = &model.DeviceConfigurationKeyValueValueType{
+			Duration: model.NewDurationType(2 * time.Hour),
+		}
+		if err := dcs.UpdateKeyValueDataForFilter(
+			model.DeviceConfigurationKeyValueDataType{
+				Value:             value,
+				IsValueChangeable: util.Ptr(true),
+			},
+			nil,
+			filter,
+		); err != nil {
+			return err
+		}
 	}
 
 	f = e.LocalEntity.GetOrAddFeature(model.FeatureTypeTypeDeviceDiagnosis, model.RoleTypeServer)

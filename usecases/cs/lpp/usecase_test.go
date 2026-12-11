@@ -3,17 +3,30 @@ package lpp
 import (
 	"time"
 
+	"github.com/evcc-io/eebus-go/api"
 	"github.com/evcc-io/eebus-go/usecases/internal"
 	spineapi "github.com/evcc-io/spine-go/api"
+	spinemocks "github.com/evcc-io/spine-go/mocks"
 	"github.com/evcc-io/spine-go/model"
 	"github.com/evcc-io/spine-go/util"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 )
 
 func (s *CsLPPSuite) Test_loadControlServerAndLimitId() {
 	lc, _, err := s.sut.loadControlServerAndLimitId()
 	assert.NotNil(s.T(), lc)
 	assert.Nil(s.T(), err)
+
+	// a duplicate limit description makes the limit id ambiguous
+	lc.AddLimitDescription(model.LoadControlLimitDescriptionDataType{
+		LimitType:      util.Ptr(model.LoadControlLimitTypeTypeSignDependentAbsValueLimit),
+		LimitCategory:  util.Ptr(model.LoadControlCategoryTypeObligation),
+		LimitDirection: util.Ptr(model.EnergyDirectionTypeProduce),
+		ScopeType:      util.Ptr(model.ScopeTypeTypeActivePowerLimit),
+	})
+	_, _, err = s.sut.loadControlServerAndLimitId()
+	assert.ErrorIs(s.T(), err, api.ErrDataNotAvailable)
 
 	f := s.sut.LocalEntity.FeatureOfTypeAndRole(model.FeatureTypeTypeLoadControl, model.RoleTypeServer)
 	f.UpdateData(model.FunctionTypeLoadControlLimitDescriptionListData, &model.LoadControlLimitDescriptionListDataType{}, nil, nil)
@@ -295,6 +308,55 @@ func (s *CsLPPSuite) Test_PendingWritesRemovedOnDisconnect() {
 	assert.Equal(s.T(), 1, len(s.sut.PendingDeviceConfigurations()))
 }
 
+func (s *CsLPPSuite) Test_writeCB_DenyMalformed() {
+	denied := make(chan struct{}, 1)
+	sender := spinemocks.NewSenderInterface(s.T())
+	sender.EXPECT().ResultError(mock.Anything, mock.Anything, mock.MatchedBy(func(e *model.ErrorType) bool {
+		return e.ErrorNumber == model.ErrorNumberType(7)
+	})).Run(func(*model.HeaderType, *model.FeatureAddressType, *model.ErrorType) {
+		denied <- struct{}{}
+	}).Return(nil).Times(2)
+	device := spinemocks.NewDeviceRemoteInterface(s.T())
+	device.EXPECT().Sender().Return(sender)
+	feature := spinemocks.NewFeatureRemoteInterface(s.T())
+	feature.EXPECT().Device().Return(device)
+
+	writes := []struct {
+		feature spineapi.FeatureLocalInterface
+		cmd     model.CmdType
+	}{
+		{s.loadControlFeature, model.CmdType{
+			LoadControlLimitListData: &model.LoadControlLimitListDataType{},
+		}},
+		{s.deviceConfigurationFeature, model.CmdType{
+			DeviceConfigurationKeyValueListData: &model.DeviceConfigurationKeyValueListDataType{
+				DeviceConfigurationKeyValueData: []model.DeviceConfigurationKeyValueDataType{{}},
+			},
+		}},
+	}
+
+	for i, w := range writes {
+		msg := &spineapi.Message{
+			RequestHeader: &model.HeaderType{
+				MsgCounter: util.Ptr(model.MsgCounterType(800 + i)),
+			},
+			CmdClassifier: model.CmdClassifierTypeWrite,
+			Cmd:           w.cmd,
+			FeatureRemote: feature,
+			DeviceRemote:  s.remoteDevice,
+			EntityRemote:  s.monitoredEntity,
+		}
+		assert.Nil(s.T(), w.feature.HandleMessage(msg))
+
+		select {
+		case <-denied:
+		case <-time.After(time.Second):
+			s.T().Fatalf("write %d not denied", i)
+		}
+	}
+	assert.False(s.T(), s.eventCalled)
+}
+
 func (s *CsLPPSuite) Test_PendingWritesExpire() {
 	timeout := internal.WriteApprovalTimeout
 	internal.WriteApprovalTimeout = 10 * time.Millisecond
@@ -348,4 +410,88 @@ func (s *CsLPPSuite) Test_PendingWritesExpire() {
 	assert.Eventually(s.T(), func() bool {
 		return len(sut.PendingProductionLimits()) == 0 && len(sut.PendingDeviceConfigurations()) == 0
 	}, time.Second, 10*time.Millisecond)
+}
+
+func (s *CsLPPSuite) Test_writeCB_NilEventCB() {
+	s.sut.EventCB = nil
+
+	limitMsg := &spineapi.Message{
+		RequestHeader: &model.HeaderType{
+			MsgCounter: util.Ptr(model.MsgCounterType(700)),
+		},
+		Cmd: model.CmdType{
+			LoadControlLimitListData: &model.LoadControlLimitListDataType{
+				LoadControlLimitData: []model.LoadControlLimitDataType{
+					{
+						LimitId:       util.Ptr(model.LoadControlLimitIdType(0)),
+						IsLimitActive: util.Ptr(true),
+						Value:         model.NewScaledNumberType(1000),
+					},
+				},
+			},
+		},
+		DeviceRemote: s.remoteDevice,
+		EntityRemote: s.monitoredEntity,
+	}
+	assert.NotPanics(s.T(), func() { s.sut.loadControlWriteCB(limitMsg) })
+	assert.Len(s.T(), s.sut.PendingProductionLimits(), 1)
+
+	configMsg := &spineapi.Message{
+		RequestHeader: &model.HeaderType{
+			MsgCounter: util.Ptr(model.MsgCounterType(701)),
+		},
+		Cmd: model.CmdType{
+			DeviceConfigurationKeyValueListData: &model.DeviceConfigurationKeyValueListDataType{
+				DeviceConfigurationKeyValueData: []model.DeviceConfigurationKeyValueDataType{
+					{
+						KeyId: util.Ptr(model.DeviceConfigurationKeyIdType(0)),
+					},
+				},
+			},
+		},
+		DeviceRemote: s.remoteDevice,
+		EntityRemote: s.monitoredEntity,
+	}
+	assert.NotPanics(s.T(), func() { s.sut.deviceConfigurationWriteCB(configMsg) })
+	assert.Len(s.T(), s.sut.PendingDeviceConfigurations(), 1)
+}
+
+func (s *CsLPPSuite) Test_loadControlWriteCB_CounterCollisionDenied() {
+	remoteFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.monitoredEntity, model.FeatureTypeTypeLoadControl, model.RoleTypeClient)
+	limitMsg := func(value float64) *spineapi.Message {
+		return &spineapi.Message{
+			RequestHeader: &model.HeaderType{
+				MsgCounter:         util.Ptr(model.MsgCounterType(800)),
+				AddressSource:      remoteFeature.Address(),
+				AddressDestination: s.loadControlFeature.Address(),
+			},
+			CmdClassifier: model.CmdClassifierTypeWrite,
+			Cmd: model.CmdType{
+				LoadControlLimitListData: &model.LoadControlLimitListDataType{
+					LoadControlLimitData: []model.LoadControlLimitDataType{
+						{
+							LimitId:       util.Ptr(model.LoadControlLimitIdType(0)),
+							IsLimitActive: util.Ptr(true),
+							Value:         model.NewScaledNumberType(value),
+						},
+					},
+				},
+			},
+			DeviceRemote:  s.remoteDevice,
+			EntityRemote:  s.monitoredEntity,
+			FeatureRemote: remoteFeature,
+		}
+	}
+
+	s.sut.loadControlWriteCB(limitMsg(1000))
+	assert.True(s.T(), s.eventCalled)
+
+	// a second write reusing the pending counter must not be applied without approval
+	assert.Nil(s.T(), s.loadControlFeature.HandleMessage(limitMsg(5000)))
+	sut := s.sut // the condition goroutine may outlive the assertion
+	assert.Never(s.T(), func() bool {
+		limit, err := sut.ProductionLimit()
+		return err == nil && limit.Value == 5000
+	}, 500*time.Millisecond, 10*time.Millisecond)
+	assert.Equal(s.T(), 1, len(s.sut.PendingProductionLimits()))
 }

@@ -73,9 +73,10 @@ func (o *OHPCF) loadSmartEnergyManagementPsDataType(payload spineapi.EventPayloa
 			for _, value := range request.PowerTimeSlot[0].ValueList.Value {
 				if value.Value != nil &&
 					value.ValueType != nil {
-					if *value.ValueType == model.PowerTimeSlotValueTypeTypePower {
+					switch *value.ValueType {
+					case model.PowerTimeSlotValueTypeTypePower:
 						o.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateRequestedPowerEstimate)
-					} else if *value.ValueType == model.PowerTimeSlotValueTypeTypePowerMax {
+					case model.PowerTimeSlotValueTypeTypePowerMax:
 						o.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateRequestedPowerMax)
 					}
 				}
@@ -118,7 +119,6 @@ func (o *OHPCF) loadSmartEnergyManagementPsDataType(payload spineapi.EventPayloa
 				o.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateMinimalPauseDuration)
 			}
 		}
-
 	} else if len(data.Alternatives) == 0 {
 		// [OHPCF-003], [OHPCF-006/2]
 		o.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateConsumptionState)

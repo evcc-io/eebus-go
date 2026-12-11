@@ -19,6 +19,10 @@ import (
 //   - ErrMissingData if the id is not available
 //   - and others
 func (m *MGCP) PowerLimitationFactor() (float64, error) {
+	if m.pvFeedInLimitationFactor == nil {
+		return 0, api.ErrMissingData
+	}
+
 	_configurations, err := server.NewDeviceConfiguration(m.LocalEntity)
 	if err != nil {
 		return 0, err
@@ -152,11 +156,11 @@ func (m *MGCP) Update(updateValueType ...usecaseapi.UpdateData) error {
 	configurations := make([]model.DeviceConfigurationKeyValueDataType, 0)
 
 	for _, update := range updateValueType {
-		switch update.(type) {
+		switch update := update.(type) {
 		case usecaseapi.UpdateMeasurementData:
-			measurements = append(measurements, update.(usecaseapi.UpdateMeasurementData).MeasurementData())
+			measurements = append(measurements, update.MeasurementData())
 		case usecaseapi.UpdateConfigurationData:
-			configurations = append(configurations, update.(usecaseapi.UpdateConfigurationData).ConfigurationData())
+			configurations = append(configurations, update.ConfigurationData())
 		default:
 			return errors.New("unsupported updateValueType")
 		}
@@ -299,6 +303,10 @@ func (m *MGCP) UpdateDataCurrentPhaseA(
 	timestamp *time.Time,
 	valueState *model.MeasurementValueStateType,
 ) usecaseapi.UpdateData {
+	if m.currentConfig == nil {
+		return notSupported("UpdateDataCurrentPhaseA")
+	}
+
 	return updateMeasurementData(
 		"UpdateDataCurrentPhaseA",
 		m.acCurrent[0],
@@ -319,6 +327,10 @@ func (m *MGCP) UpdateDataCurrentPhaseB(
 	timestamp *time.Time,
 	valueState *model.MeasurementValueStateType,
 ) usecaseapi.UpdateData {
+	if m.currentConfig == nil {
+		return notSupported("UpdateDataCurrentPhaseB")
+	}
+
 	return updateMeasurementData(
 		"UpdateDataCurrentPhaseB",
 		m.acCurrent[1],
@@ -339,6 +351,10 @@ func (m *MGCP) UpdateDataCurrentPhaseC(
 	timestamp *time.Time,
 	valueState *model.MeasurementValueStateType,
 ) usecaseapi.UpdateData {
+	if m.currentConfig == nil {
+		return notSupported("UpdateDataCurrentPhaseC")
+	}
+
 	return updateMeasurementData(
 		"UpdateDataCurrentPhaseC",
 		m.acCurrent[2],
@@ -361,6 +377,10 @@ func (m *MGCP) UpdateDataVoltagePhaseA(
 	timestamp *time.Time,
 	valueState *model.MeasurementValueStateType,
 ) usecaseapi.UpdateData {
+	if m.voltageConfig == nil {
+		return notSupported("UpdateDataVoltagePhaseA")
+	}
+
 	return updateMeasurementData(
 		"UpdateDataVoltagePhaseA",
 		m.acVoltage[0],
@@ -381,6 +401,10 @@ func (m *MGCP) UpdateDataVoltagePhaseB(
 	timestamp *time.Time,
 	valueState *model.MeasurementValueStateType,
 ) usecaseapi.UpdateData {
+	if m.voltageConfig == nil {
+		return notSupported("UpdateDataVoltagePhaseB")
+	}
+
 	return updateMeasurementData(
 		"UpdateDataVoltagePhaseB",
 		m.acVoltage[1],
@@ -401,6 +425,10 @@ func (m *MGCP) UpdateDataVoltagePhaseC(
 	timestamp *time.Time,
 	valueState *model.MeasurementValueStateType,
 ) usecaseapi.UpdateData {
+	if m.voltageConfig == nil {
+		return notSupported("UpdateDataVoltagePhaseC")
+	}
+
 	return updateMeasurementData(
 		"UpdateDataVoltagePhaseC",
 		m.acVoltage[2],
@@ -421,6 +449,10 @@ func (m *MGCP) UpdateDataVoltagePhaseAToB(
 	timestamp *time.Time,
 	valueState *model.MeasurementValueStateType,
 ) usecaseapi.UpdateData {
+	if m.voltageConfig == nil {
+		return notSupported("UpdateDataVoltagePhaseAToB")
+	}
+
 	return updateMeasurementData(
 		"UpdateDataVoltagePhaseAToB",
 		m.acVoltage[3],
@@ -441,6 +473,10 @@ func (m *MGCP) UpdateDataVoltagePhaseBToC(
 	timestamp *time.Time,
 	valueState *model.MeasurementValueStateType,
 ) usecaseapi.UpdateData {
+	if m.voltageConfig == nil {
+		return notSupported("UpdateDataVoltagePhaseBToC")
+	}
+
 	return updateMeasurementData(
 		"UpdateDataVoltagePhaseBToC",
 		m.acVoltage[4],
@@ -461,6 +497,10 @@ func (m *MGCP) UpdateDataVoltagePhaseCToA(
 	timestamp *time.Time,
 	valueState *model.MeasurementValueStateType,
 ) usecaseapi.UpdateData {
+	if m.voltageConfig == nil {
+		return notSupported("UpdateDataVoltagePhaseCToA")
+	}
+
 	return updateMeasurementData(
 		"UpdateDataVoltagePhaseCToA",
 		m.acVoltage[5],
@@ -483,6 +523,10 @@ func (m *MGCP) UpdateDataFrequency(
 	timestamp *time.Time,
 	valueState *model.MeasurementValueStateType,
 ) usecaseapi.UpdateData {
+	if m.frequencyConfig == nil {
+		return notSupported("UpdateDataFrequency")
+	}
+
 	return updateMeasurementData(
 		"UpdateDataFrequency",
 		m.acFrequency,
