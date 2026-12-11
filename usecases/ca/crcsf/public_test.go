@@ -66,11 +66,11 @@ func (s *CaCRCSFSuite) Test_WriteOperationMode_NotChangeable() {
 }
 
 func (s *CaCRCSFSuite) Test_WriteOperationMode_ChangeabilityOmitted() {
-	// a device may omit the changeability flag but still accept the write
+	// an absent changeability flag forbids the write
 	s.addHvacData(nil)
 
 	_, err := s.sut.WriteOperationMode(s.hvacRoomEntity, ucapi.HvacOperationModeTypeOn, nil)
-	assert.Nil(s.T(), err)
+	assert.NotNil(s.T(), err)
 }
 
 func (s *CaCRCSFSuite) Test_WriteOperationMode_UnrelatedMode() {
