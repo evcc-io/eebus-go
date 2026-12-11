@@ -215,6 +215,30 @@ func (s *MuMpcUsecaseSuite) Test_InvalidPhaseNames() {
 	assert.ErrorContains(s.T(), mpc.AddFeatures(), "voltage phase abc")
 }
 
+func (s *MuMpcUsecaseSuite) Test_MissingValueSourceError() {
+	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeInverter)
+	source := util.Ptr(model.MeasurementValueSourceTypeMeasuredValue)
+	power := &MonitorPowerConfig{ConnectedPhases: model.ElectricalConnectionPhaseNameTypeAbc, ValueSourceTotal: source}
+	nilPhase := PhaseMeasurementSourceMap{model.ElectricalConnectionPhaseNameTypeA: nil}
+
+	for _, tc := range []struct {
+		power     *MonitorPowerConfig
+		current   *MonitorCurrentConfig
+		voltage   *MonitorVoltageConfig
+		frequency *MonitorFrequencyConfig
+	}{
+		{power: &MonitorPowerConfig{ConnectedPhases: model.ElectricalConnectionPhaseNameTypeAbc}},
+		{power: &MonitorPowerConfig{ConnectedPhases: model.ElectricalConnectionPhaseNameTypeAbc, ValueSourceTotal: source, ValueSourcePerPhase: nilPhase}},
+		{power: power, current: &MonitorCurrentConfig{ValueSourcePerPhase: nilPhase}},
+		{power: power, voltage: &MonitorVoltageConfig{ValueSourcePerPhase: nilPhase}},
+		{power: power, frequency: &MonitorFrequencyConfig{}},
+	} {
+		mpc, err := NewMPC(localEntity, s.Event, tc.power, nil, tc.current, tc.voltage, tc.frequency)
+		assert.Nil(s.T(), err)
+		assert.NotNil(s.T(), mpc.AddFeatures())
+	}
+}
+
 func (s *MuMpcUsecaseSuite) Test_getMeasurementDataForId() {
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeInverter)
 
@@ -433,13 +457,12 @@ func (s *MuMpcUsecaseSuite) Test_configureMonitorEnergy() {
 	measurements, err := server.NewMeasurement(localEntity)
 	assert.Nil(s.T(), err)
 
-	var electricalConnection api.ElectricalConnectionServerInterface
-	electricalConnection, err = server.NewElectricalConnection(localEntity)
+	_, err = server.NewElectricalConnection(localEntity)
 	assert.Nil(s.T(), err)
 
 	electricalConnectionId := model.ElectricalConnectionIdType(111)
 	constraints := make([]model.MeasurementConstraintsDataType, 0)
-	electricalConnection = mocks.NewElectricalConnectionServerInterface(s.T())
+	var electricalConnection api.ElectricalConnectionServerInterface = mocks.NewElectricalConnectionServerInterface(s.T())
 	electricalConnection.(*mocks.ElectricalConnectionServerInterface).EXPECT().AddParameterDescription(mock.Anything).Return(nil)
 
 	err = mpc.configureMonitorEnergy(
@@ -508,13 +531,12 @@ func (s *MuMpcUsecaseSuite) Test_configureMonitorCurrent() {
 	measurements, err := server.NewMeasurement(localEntity)
 	assert.Nil(s.T(), err)
 
-	var electricalConnection api.ElectricalConnectionServerInterface
-	electricalConnection, err = server.NewElectricalConnection(localEntity)
+	_, err = server.NewElectricalConnection(localEntity)
 	assert.Nil(s.T(), err)
 
 	electricalConnectionId := model.ElectricalConnectionIdType(111)
 	constraints := make([]model.MeasurementConstraintsDataType, 0)
-	electricalConnection = mocks.NewElectricalConnectionServerInterface(s.T())
+	var electricalConnection api.ElectricalConnectionServerInterface = mocks.NewElectricalConnectionServerInterface(s.T())
 	electricalConnection.(*mocks.ElectricalConnectionServerInterface).EXPECT().AddParameterDescription(mock.Anything).Return(nil).Maybe()
 
 	constellationsToCheck := []model.ElectricalConnectionPhaseNameType{
@@ -549,7 +571,6 @@ func (s *MuMpcUsecaseSuite) Test_configureMonitorCurrent() {
 
 	err = mpcInstance.configureMonitorVoltage(measurements, electricalConnection, &electricalConnectionId, &constraints)
 	assert.NotNil(s.T(), err)
-
 }
 
 func (s *MuMpcUsecaseSuite) Test_configureMonitorVoltage() {
@@ -601,14 +622,13 @@ func (s *MuMpcUsecaseSuite) Test_configureMonitorVoltage() {
 	measurements, err := server.NewMeasurement(localEntity)
 	assert.Nil(s.T(), err)
 
-	var electricalConnection api.ElectricalConnectionServerInterface
-	electricalConnection, err = server.NewElectricalConnection(localEntity)
+	_, err = server.NewElectricalConnection(localEntity)
 	assert.Nil(s.T(), err)
 
 	electricalConnectionId := model.ElectricalConnectionIdType(111)
 	constraints := make([]model.MeasurementConstraintsDataType, 0)
 
-	electricalConnection = mocks.NewElectricalConnectionServerInterface(s.T())
+	var electricalConnection api.ElectricalConnectionServerInterface = mocks.NewElectricalConnectionServerInterface(s.T())
 	electricalConnection.(*mocks.ElectricalConnectionServerInterface).EXPECT().AddParameterDescription(mock.Anything).Return(nil).Maybe()
 
 	constellationsToCheck := []model.ElectricalConnectionPhaseNameType{
@@ -678,13 +698,12 @@ func (s *MuMpcUsecaseSuite) Test_configureMonitorFrequency() {
 	measurements, err := server.NewMeasurement(localEntity)
 	assert.Nil(s.T(), err)
 
-	var electricalConnection api.ElectricalConnectionServerInterface
-	electricalConnection, err = server.NewElectricalConnection(localEntity)
+	_, err = server.NewElectricalConnection(localEntity)
 	assert.Nil(s.T(), err)
 
 	electricalConnectionId := model.ElectricalConnectionIdType(111)
 	constraints := make([]model.MeasurementConstraintsDataType, 0)
-	electricalConnection = mocks.NewElectricalConnectionServerInterface(s.T())
+	var electricalConnection api.ElectricalConnectionServerInterface = mocks.NewElectricalConnectionServerInterface(s.T())
 	electricalConnection.(*mocks.ElectricalConnectionServerInterface).EXPECT().AddParameterDescription(mock.Anything).Return(nil)
 
 	err = mpc.configureMonitorFrequency(

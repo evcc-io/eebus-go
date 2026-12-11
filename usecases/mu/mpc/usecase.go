@@ -225,6 +225,10 @@ func (e *MPC) configureMonitorPower(
 		return errors.New("mpc monitoring power must be configured")
 	}
 
+	if e.powerConfig.ValueSourceTotal == nil {
+		return errors.New("mpc power config total value source must be configured")
+	}
+
 	e.acPowerTotal = measurements.AddDescription(model.MeasurementDescriptionDataType{
 		MeasurementType: util.Ptr(model.MeasurementTypeTypePower),
 		CommodityType:   util.Ptr(model.CommodityTypeTypeElectricity),
@@ -256,7 +260,10 @@ func (e *MPC) configureMonitorPower(
 		return errors.New("could not add parameter description")
 	}
 
-	for phase := range e.powerConfig.ValueSourcePerPhase {
+	for phase, source := range e.powerConfig.ValueSourcePerPhase {
+		if source == nil {
+			return fmt.Errorf("power value source for phase %s must be configured", phase)
+		}
 		if !e.powerConfig.SupportsPhases([]string{string(phase)}) {
 			errStr := fmt.Sprintf("power configuration for phase %s is not supported, please check the configuration", phase)
 			return errors.New(errStr)
@@ -287,7 +294,6 @@ func (e *MPC) configureMonitorPower(
 		}
 		e.powerConfig.ValueConstraintsPerPhase[phase].MeasurementId = e.acPowerPerPhase[phase]
 		*measurementsConstraintData = append(*measurementsConstraintData, *e.powerConfig.ValueConstraintsPerPhase[phase])
-
 	}
 
 	return nil
@@ -371,7 +377,10 @@ func (e *MPC) configureMonitorCurrent(
 		return nil
 	}
 
-	for phase := range e.currentConfig.ValueSourcePerPhase {
+	for phase, source := range e.currentConfig.ValueSourcePerPhase {
+		if source == nil {
+			return fmt.Errorf("current value source for phase %s must be configured", phase)
+		}
 		if !e.powerConfig.SupportsPhases([]string{string(phase)}) {
 			errStr := fmt.Sprintf("power configuration for phase %s is not supported, please check the configuration", phase)
 			return errors.New(errStr)
@@ -402,7 +411,6 @@ func (e *MPC) configureMonitorCurrent(
 		}
 		e.currentConfig.ValueConstraintsPerPhase[phase].MeasurementId = e.acCurrentPerPhase[phase]
 		*measurementsConstraintData = append(*measurementsConstraintData, *e.currentConfig.ValueConstraintsPerPhase[phase])
-
 	}
 
 	return nil
@@ -418,7 +426,10 @@ func (e *MPC) configureMonitorVoltage(
 		return nil
 	}
 
-	for phase := range e.voltageConfig.ValueSourcePerPhase {
+	for phase, source := range e.voltageConfig.ValueSourcePerPhase {
+		if source == nil {
+			return fmt.Errorf("voltage value source for phase %s must be configured", phase)
+		}
 		switch len(string(phase)) {
 		case 1:
 			if !e.powerConfig.SupportsPhases([]string{string(phase)}) {
@@ -476,6 +487,12 @@ func (e *MPC) configureMonitorVoltage(
 		if parameterDescriptionId == nil {
 			return errors.New("could not add parameter description")
 		}
+
+		if e.voltageConfig.ValueConstraintsPerPhase[phase] == nil {
+			continue
+		}
+		e.voltageConfig.ValueConstraintsPerPhase[phase].MeasurementId = e.acVoltagePerPhase[phase]
+		*measurementsConstraintData = append(*measurementsConstraintData, *e.voltageConfig.ValueConstraintsPerPhase[phase])
 	}
 
 	return nil
@@ -489,6 +506,10 @@ func (e *MPC) configureMonitorFrequency(
 ) error {
 	if e.frequencyConfig == nil {
 		return nil
+	}
+
+	if e.frequencyConfig.ValueSource == nil {
+		return errors.New("mpc frequency config value source must be configured")
 	}
 
 	e.acFrequency = measurements.AddDescription(model.MeasurementDescriptionDataType{

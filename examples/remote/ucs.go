@@ -21,7 +21,7 @@ type UseCaseBuilder func(spineapi.EntityLocalInterface, api.EntityEventCallback)
 
 func (r *Remote) RegisterUseCase(entityType model.EntityTypeType, usecaseId string, builder UseCaseBuilder) error {
 	// entityType/uc
-	var identifier UseCaseId = UseCaseId(fmt.Sprintf("%s/%s", entityType, usecaseId))
+	identifier := UseCaseId(fmt.Sprintf("%s/%s", entityType, usecaseId))
 
 	localInterface := r.service.LocalDevice().EntityForType(entityType)
 	uc := builder(localInterface, func(
