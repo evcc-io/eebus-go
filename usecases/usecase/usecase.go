@@ -151,14 +151,7 @@ func (u *UseCaseBase) IsScenarioAvailableAtEntity(
 }
 
 // return the indices of all entities of the device in the available entity scenarios
-func (u *UseCaseBase) entityScenarioIndicesOfDevice(device spineapi.DeviceRemoteInterface) []int {
-	u.mux.Lock()
-	defer u.mux.Unlock()
-
-	return u.entityScenarioIndicesOfDeviceLocked(device)
-}
-
-// same as entityScenarioIndicesOfDevice, the caller must hold u.mux
+// the caller must hold u.mux
 func (u *UseCaseBase) entityScenarioIndicesOfDeviceLocked(device spineapi.DeviceRemoteInterface) []int {
 	indices := []int{}
 
