@@ -2,6 +2,7 @@ package lpc
 
 import (
 	"maps"
+	"time"
 
 	"github.com/evcc-io/eebus-go/features/client"
 	"github.com/evcc-io/eebus-go/features/server"
@@ -37,6 +38,15 @@ func (e *LPC) HandleEvent(payload spineapi.EventPayload) {
 		payload.LocalFeature.Role() == model.RoleTypeServer {
 		e.subscribeHeartbeatWorkaround(payload)
 		return
+	}
+
+	if payload.EventType == spineapi.EventTypeDataChange &&
+		payload.Function == model.FunctionTypeDeviceDiagnosisHeartbeatData {
+		e.heartbeatMux.Lock()
+		if payload.Entity == e.heartbeatEntity {
+			e.heartbeatReceived = time.Now()
+		}
+		e.heartbeatMux.Unlock()
 	}
 
 	if internal.IsHeartbeat(payload) && e.EventCB != nil {
@@ -109,7 +119,8 @@ func (e *LPC) deviceConnected(payload spineapi.EventPayload) {
 	if len(deviceDiagEntities) == 1 {
 		if localDeviceDiag, err := client.NewDeviceDiagnosis(e.LocalEntity, deviceDiagEntities[0]); err == nil {
 			e.heartbeatMux.Lock()
-			e.heartbeatDiag = localDeviceDiag
+			e.heartbeatEntity = deviceDiagEntities[0]
+			e.heartbeatReceived = time.Time{}
 			e.heartbeatMux.Unlock()
 			if !localDeviceDiag.HasSubscription() {
 				if _, err := localDeviceDiag.Subscribe(); err != nil {
@@ -158,7 +169,8 @@ func (e *LPC) subscribeHeartbeatWorkaround(payload spineapi.EventPayload) {
 	if keoWorkaround {
 		if localDeviceDiag, err := client.NewDeviceDiagnosis(e.LocalEntity, payload.Entity); err == nil {
 			e.heartbeatMux.Lock()
-			e.heartbeatDiag = localDeviceDiag
+			e.heartbeatEntity = payload.Entity
+			e.heartbeatReceived = time.Time{}
 			e.heartbeatMux.Unlock()
 			if !localDeviceDiag.HasSubscription() {
 				if _, err := localDeviceDiag.Subscribe(); err != nil {
