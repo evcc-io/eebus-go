@@ -324,14 +324,9 @@ func (e *LPC) StopHeartbeat() {
 
 func (e *LPC) IsHeartbeatWithinDuration() bool {
 	e.heartbeatMux.Lock()
-	heartbeatDiag := e.heartbeatDiag
-	e.heartbeatMux.Unlock()
+	defer e.heartbeatMux.Unlock()
 
-	if heartbeatDiag == nil {
-		return false
-	}
-
-	return heartbeatDiag.IsHeartbeatWithinDuration(2 * time.Minute)
+	return e.heartbeatEntity != nil && time.Since(e.heartbeatReceived) <= 2*time.Minute
 }
 
 // Scenario 4

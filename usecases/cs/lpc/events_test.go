@@ -3,7 +3,6 @@ package lpc
 import (
 	"fmt"
 
-	"github.com/evcc-io/eebus-go/features/client"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/mocks"
 	"github.com/evcc-io/spine-go/model"
@@ -237,15 +236,13 @@ func (s *CsLPCSuite) Test_multipleDeviceDiagServer() {
 	// several DeviceDiagnosis servers, none must be picked before a binding arrives
 	s.sut.deviceConnected(payload)
 	assert.True(s.T(), s.sut.heartbeatKeoWorkaround)
-	assert.Nil(s.T(), s.sut.heartbeatDiag)
+	assert.Nil(s.T(), s.sut.heartbeatEntity)
 
 	// the entity creating the binding is the one to use
 	payload.Entity = s.remoteDevice.Entity([]model.AddressEntityType{2})
 	s.sut.subscribeHeartbeatWorkaround(payload)
 
-	expected, err := client.NewDeviceDiagnosis(s.sut.LocalEntity, payload.Entity)
-	assert.Nil(s.T(), err)
-	assert.Equal(s.T(), expected, s.sut.heartbeatDiag)
+	assert.Equal(s.T(), payload.Entity, s.sut.heartbeatEntity)
 }
 
 func (s *CsLPCSuite) Test_loadControlLimitDataUpdate() {
