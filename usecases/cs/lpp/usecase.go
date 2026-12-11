@@ -3,6 +3,7 @@ package lpp
 import (
 	"errors"
 	"sync"
+	"time"
 
 	"github.com/evcc-io/eebus-go/api"
 	features "github.com/evcc-io/eebus-go/features/client"
@@ -174,6 +175,7 @@ func (e *LPP) loadControlWriteCB(msg *spineapi.Message) {
 
 		if _, ok := e.pendingLimits[*msg.RequestHeader.MsgCounter]; !ok {
 			e.pendingLimits[*msg.RequestHeader.MsgCounter] = msg
+			internal.ExpirePendingWrite(&e.pendingMux, e.pendingLimits, msg)
 			e.pendingMux.Unlock()
 			e.EventCB(msg.DeviceRemote.Ski(), msg.DeviceRemote, msg.EntityRemote, LimitWriteApprovalRequired)
 			return
@@ -223,6 +225,7 @@ func (e *LPP) deviceConfigurationWriteCB(msg *spineapi.Message) {
 		e.pendingDeviceConfigMux.Lock()
 		if _, exists := e.pendingDeviceConfigs[*msg.RequestHeader.MsgCounter]; !exists {
 			e.pendingDeviceConfigs[*msg.RequestHeader.MsgCounter] = msg
+			internal.ExpirePendingWrite(&e.pendingDeviceConfigMux, e.pendingDeviceConfigs, msg)
 			// Unlock before calling EventCB to avoid deadlock (EventCB will need to read pendingDeviceConfigs)
 			e.pendingDeviceConfigMux.Unlock()
 			e.EventCB(msg.DeviceRemote.Ski(), msg.DeviceRemote, msg.EntityRemote, ConfigurationWriteApprovalRequired)
@@ -331,20 +334,21 @@ func (e *LPP) AddFeatures() error {
 		return err
 	}
 
-	value = &model.DeviceConfigurationKeyValueValueType{
-		Duration: model.NewDurationType(0),
-	}
-	if err := dcs.UpdateKeyValueDataForFilter(
-		model.DeviceConfigurationKeyValueDataType{
-			Value:             value,
-			IsValueChangeable: util.Ptr(true),
-		},
-		nil,
-		model.DeviceConfigurationKeyValueDescriptionDataType{
-			KeyName: util.Ptr(model.DeviceConfigurationKeyNameTypeFailsafeDurationMinimum),
-		},
-	); err != nil {
-		return err
+	// LPC and LPP share this value: keep an existing one, else preset the spec minimum of 2h
+	if _, err := dcs.GetKeyValueDataForFilter(filter); err != nil {
+		value = &model.DeviceConfigurationKeyValueValueType{
+			Duration: model.NewDurationType(2 * time.Hour),
+		}
+		if err := dcs.UpdateKeyValueDataForFilter(
+			model.DeviceConfigurationKeyValueDataType{
+				Value:             value,
+				IsValueChangeable: util.Ptr(true),
+			},
+			nil,
+			filter,
+		); err != nil {
+			return err
+		}
 	}
 
 	f = e.LocalEntity.GetOrAddFeature(model.FeatureTypeTypeDeviceDiagnosis, model.RoleTypeServer)
