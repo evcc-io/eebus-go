@@ -344,7 +344,8 @@ func (s *CsLPCSuite) Test_PendingWritesExpire() {
 	assert.Equal(s.T(), 1, len(s.sut.PendingDeviceConfigurations()))
 
 	// spine has rejected both writes after the timeout, so they are no longer pending
+	sut := s.sut // the condition goroutine may outlive the assertion
 	assert.Eventually(s.T(), func() bool {
-		return len(s.sut.PendingConsumptionLimits()) == 0 && len(s.sut.PendingDeviceConfigurations()) == 0
+		return len(sut.PendingConsumptionLimits()) == 0 && len(sut.PendingDeviceConfigurations()) == 0
 	}, time.Second, 10*time.Millisecond)
 }
