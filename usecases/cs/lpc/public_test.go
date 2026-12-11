@@ -4,6 +4,7 @@ import (
 	"time"
 
 	ucapi "github.com/evcc-io/eebus-go/usecases/api"
+	"github.com/evcc-io/eebus-go/usecases/cs/lpp"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
 	"github.com/evcc-io/spine-go/util"
@@ -132,7 +133,7 @@ func (s *CsLPCSuite) Test_Failsafe() {
 
 	// The actual tests of the functionality is located in the util package
 	duration, changeable, err := s.sut.FailsafeDurationMinimum()
-	assert.Equal(s.T(), time.Duration(0), duration)
+	assert.Equal(s.T(), 2*time.Hour, duration)
 	assert.Equal(s.T(), true, changeable)
 	assert.Nil(s.T(), err)
 
@@ -153,6 +154,13 @@ func (s *CsLPCSuite) Test_Failsafe() {
 	duration, changeable, err = s.sut.FailsafeDurationMinimum()
 	assert.Equal(s.T(), time.Duration(time.Hour*2), duration)
 	assert.Equal(s.T(), true, changeable)
+	assert.Nil(s.T(), err)
+
+	// adding LPP must not reset the shared failsafe duration minimum
+	assert.Nil(s.T(), s.sut.SetFailsafeDurationMinimum(3*time.Hour, true))
+	assert.Nil(s.T(), lpp.NewLPP(s.sut.LocalEntity, nil).AddFeatures())
+	duration, _, err = s.sut.FailsafeDurationMinimum()
+	assert.Equal(s.T(), 3*time.Hour, duration)
 	assert.Nil(s.T(), err)
 }
 
@@ -207,6 +215,29 @@ func (s *CsLPCSuite) Test_ConsumptionNominalMax() {
 	value, err = s.sut.ConsumptionNominalMax()
 	assert.Equal(s.T(), 10.0, value)
 	assert.Nil(s.T(), err)
+}
+
+// the characteristic links to the MPC ids, which need not be 0
+func (s *CsLPCSuite) Test_ConsumptionNominalMax_NonZeroIds() {
+	ecFeature := s.sut.LocalEntity.FeatureOfTypeAndRole(model.FeatureTypeTypeElectricalConnection, model.RoleTypeServer)
+	ecFeature.SetData(model.FunctionTypeElectricalConnectionCharacteristicListData, &model.ElectricalConnectionCharacteristicListDataType{
+		ElectricalConnectionCharacteristicData: []model.ElectricalConnectionCharacteristicDataType{
+			{
+				ElectricalConnectionId: util.Ptr(model.ElectricalConnectionIdType(1)),
+				ParameterId:            util.Ptr(model.ElectricalConnectionParameterIdType(2)),
+				CharacteristicId:       util.Ptr(model.ElectricalConnectionCharacteristicIdType(0)),
+				CharacteristicContext:  util.Ptr(model.ElectricalConnectionCharacteristicContextTypeEntity),
+				CharacteristicType:     util.Ptr(s.sut.characteristicType()),
+			},
+		},
+	})
+
+	err := s.sut.SetConsumptionNominalMax(10)
+	assert.Nil(s.T(), err)
+
+	value, err := s.sut.ConsumptionNominalMax()
+	assert.Nil(s.T(), err)
+	assert.Equal(s.T(), 10.0, value)
 }
 
 func (s *CsLPCSuite) Test_PendingDeviceConfigurations() {
