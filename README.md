@@ -1,7 +1,6 @@
 # eebus-go
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/evcc-io/eebus-go.svg)](https://pkg.go.dev/github.com/evcc-io/eebus-go)
-[![Go report](https://goreportcard.com/badge/github.com/evcc-io/eebus-go)](https://goreportcard.com/report/github.com/evcc-io/eebus-go)
 
 > [!NOTE]
 > This is the [evcc-io](https://github.com/evcc-io) fork of [enbility/eebus-go](https://github.com/enbility/eebus-go). It is meant as a permanent replacement for the enbility library and is maintained by evcc-io for quicker development, bug fixes and more features. Use `go get github.com/evcc-io/eebus-go` to add it to your project.
