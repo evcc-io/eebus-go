@@ -3,6 +3,8 @@ package cevc
 import (
 	"time"
 
+	"github.com/evcc-io/eebus-go/api"
+	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
 	"github.com/evcc-io/spine-go/util"
 	"github.com/stretchr/testify/assert"
@@ -220,4 +222,52 @@ func (s *CemCEVCSuite) Test_ChargePlan() {
 	assert.InDelta(s.T(), 30*time.Second, plan.Slots[1].End.Sub(plan.Slots[1].Start), float64(time.Second))
 	assert.Equal(s.T(), plan.Slots[1].End, plan.Slots[2].Start)
 	assert.InDelta(s.T(), time.Minute, plan.Slots[2].End.Sub(plan.Slots[2].Start), float64(time.Second))
+}
+
+func (s *CemCEVCSuite) Test_ChargePlanConstraintsEvent() {
+	var events []api.EventType
+	s.sut.EventCB = func(_ string, _ spineapi.DeviceRemoteInterface, _ spineapi.EntityRemoteInterface, event api.EventType) {
+		events = append(events, event)
+	}
+
+	descData := &model.TimeSeriesDescriptionListDataType{
+		TimeSeriesDescriptionData: []model.TimeSeriesDescriptionDataType{
+			{
+				TimeSeriesId:   util.Ptr(model.TimeSeriesIdType(1)),
+				TimeSeriesType: util.Ptr(model.TimeSeriesTypeTypeConstraints),
+			},
+		},
+	}
+
+	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.evEntity, model.FeatureTypeTypeTimeSeries, model.RoleTypeServer)
+	_, fErr := rFeature.UpdateData(true, model.FunctionTypeTimeSeriesDescriptionListData, descData, nil, nil)
+	assert.Nil(s.T(), fErr)
+
+	data := &model.TimeSeriesListDataType{
+		TimeSeriesData: []model.TimeSeriesDataType{
+			{
+				TimeSeriesId: util.Ptr(model.TimeSeriesIdType(1)),
+				TimePeriod: &model.TimePeriodType{
+					StartTime: model.NewAbsoluteOrRelativeTimeType("PT0S"),
+				},
+				TimeSeriesSlot: []model.TimeSeriesSlotType{
+					{
+						TimeSeriesSlotId: util.Ptr(model.TimeSeriesSlotIdType(0)),
+						Duration:         util.Ptr(model.DurationType("PT5M")),
+						MaxValue:         model.NewScaledNumberType(4201),
+					},
+				},
+			},
+		},
+	}
+
+	_, fErr = rFeature.UpdateData(true, model.FunctionTypeTimeSeriesListData, data, nil, nil)
+	assert.Nil(s.T(), fErr)
+
+	s.sut.evTimeSeriesDataUpdate(spineapi.EventPayload{
+		Ski:    remoteSki,
+		Device: s.remoteDevice,
+		Entity: s.evEntity,
+	})
+	assert.Equal(s.T(), []api.EventType{DataUpdateChargePlanConstraints}, events)
 }
