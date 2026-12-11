@@ -62,7 +62,7 @@ func (s *CaCRHSFSuite) Test_WriteOperationMode_NotChangeable() {
 	s.addHvacData(util.Ptr(false))
 
 	_, err := s.sut.WriteOperationMode(s.hvacRoomEntity, ucapi.HvacOperationModeTypeOn, nil)
-	assert.NotNil(s.T(), err)
+	assert.ErrorIs(s.T(), err, api.ErrNotSupported)
 }
 
 func (s *CaCRHSFSuite) Test_WriteOperationMode_ChangeabilityOmitted() {
@@ -70,7 +70,7 @@ func (s *CaCRHSFSuite) Test_WriteOperationMode_ChangeabilityOmitted() {
 	s.addHvacData(nil)
 
 	_, err := s.sut.WriteOperationMode(s.hvacRoomEntity, ucapi.HvacOperationModeTypeOn, nil)
-	assert.NotNil(s.T(), err)
+	assert.ErrorIs(s.T(), err, api.ErrNotSupported)
 }
 
 func (s *CaCRHSFSuite) Test_WriteOperationMode_UnrelatedMode() {
