@@ -152,11 +152,11 @@ func (m *MGCP) Update(updateValueType ...usecaseapi.UpdateData) error {
 	configurations := make([]model.DeviceConfigurationKeyValueDataType, 0)
 
 	for _, update := range updateValueType {
-		switch update.(type) {
+		switch update := update.(type) {
 		case usecaseapi.UpdateMeasurementData:
-			measurements = append(measurements, update.(usecaseapi.UpdateMeasurementData).MeasurementData())
+			measurements = append(measurements, update.MeasurementData())
 		case usecaseapi.UpdateConfigurationData:
-			configurations = append(configurations, update.(usecaseapi.UpdateConfigurationData).ConfigurationData())
+			configurations = append(configurations, update.ConfigurationData())
 		default:
 			return errors.New("unsupported updateValueType")
 		}

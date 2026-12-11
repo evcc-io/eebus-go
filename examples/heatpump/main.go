@@ -115,7 +115,10 @@ func (h *heatpump) run() {
 	}
 
 	h.AddFeatures()
-	h.myService.LocalDevice().Events().Subscribe(h)
+	if err := h.myService.LocalDevice().Events().Subscribe(h); err != nil {
+		fmt.Println(err)
+		return
+	}
 
 	if len(config.remoteSKI) == 0 && pairingConfig == nil {
 		os.Exit(0)

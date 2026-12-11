@@ -32,7 +32,7 @@ func searchFilterInItem[T any](item T, filter T) bool {
 		filterField := reflect.ValueOf(filter).Field(i)
 		itemField := v.Field(i)
 
-		if filterField.Kind() != reflect.Ptr || itemField.Kind() != reflect.Ptr {
+		if filterField.Kind() != reflect.Pointer || itemField.Kind() != reflect.Pointer {
 			continue
 		}
 

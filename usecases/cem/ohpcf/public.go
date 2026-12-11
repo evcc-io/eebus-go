@@ -420,11 +420,9 @@ func (o *OHPCF) powerOfType(entity spineapi.EntityRemoteInterface, valueType mod
 		return 0, api.ErrDataNotAvailable
 	}
 
-	if data.Alternatives[0].PowerSequence[0].PowerTimeSlot != nil &&
-		len(data.Alternatives[0].PowerSequence[0].PowerTimeSlot) == 1 &&
+	if len(data.Alternatives[0].PowerSequence[0].PowerTimeSlot) == 1 &&
 		data.Alternatives[0].PowerSequence[0].PowerTimeSlot[0].ValueList != nil &&
 		data.Alternatives[0].PowerSequence[0].PowerTimeSlot[0].ValueList.Value != nil {
-
 		for _, value := range data.Alternatives[0].PowerSequence[0].PowerTimeSlot[0].ValueList.Value {
 			if value.Value != nil && value.ValueType != nil && *value.ValueType == valueType {
 				return value.Value.GetValue(), nil
