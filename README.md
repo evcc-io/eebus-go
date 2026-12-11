@@ -7,11 +7,11 @@
 >
 > Many thanks to [enbility](https://github.com/enbility) for creating the original library.
 
+## Introduction
+
 This library provides a foundation for implementing [EEBUS](https://eebus.org) use cases in [go](https://golang.org). It uses the SHIP implementation [ship-go](https://github.com/evcc-io/ship-go) and the SPINE implementation [spine-go](https://github.com/evcc-io/spine-go). Both repositories started as part of this repository, before they were moved into their own separate repositories and go packages.
 
 Basic understanding of the EEBUS concepts SHIP and SPINE to use this library is required. Please check the corresponding specifications on the [EEBUS downloads website](https://www.eebus.org/media-downloads/).
-
-## Introduction
 
 The supported functionality contains:
 
