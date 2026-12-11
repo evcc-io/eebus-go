@@ -31,6 +31,10 @@ func (e *CEVC) TimeSlotConstraints(entity spineapi.EntityRemoteInterface) (ucapi
 		return result, err
 	}
 
+	if len(constraints) == 0 {
+		return result, api.ErrDataNotAvailable
+	}
+
 	// only use the first constraint
 	constraint := constraints[0]
 
@@ -166,7 +170,7 @@ func (e *CEVC) defaultPowerLimits(entity spineapi.EntityRemoteInterface) ([]ucap
 		return nil, err
 	}
 
-	if len(permitted[0].PermittedValueSet) == 0 || len(permitted[0].PermittedValueSet[0].Range) == 0 {
+	if len(permitted[0].PermittedValueSet) == 0 || len(permitted[0].PermittedValueSet[0].Range) == 0 || permitted[0].PermittedValueSet[0].Range[0].Max == nil {
 		text := "No permitted value set available"
 		logging.Log().Error(text)
 		return nil, errors.New(text)

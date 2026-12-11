@@ -92,6 +92,23 @@ func (s *CsLPCSuite) Test_deviceConnected() {
 	s.sut.subscribeHeartbeatWorkaround(payload)
 }
 
+func (s *CsLPCSuite) Test_deviceConnected_ConcurrentHeartbeatRead() {
+	payload := spineapi.EventPayload{
+		Device: s.remoteDevice,
+		Entity: s.monitoredEntity,
+	}
+
+	// SPINE delivers events on their own goroutine while the application may query the heartbeat
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		s.sut.deviceConnected(payload)
+	}()
+
+	_ = s.sut.IsHeartbeatWithinDuration()
+	<-done
+}
+
 // TC_SPINE_RTS_003: subscribe only to the DeviceDiagnosis server of the binding entity
 func (s *CsLPCSuite) Test_multipleDeviceDiagServer() {
 	// multiple entities each with DeviceDiagnosis server
