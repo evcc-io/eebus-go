@@ -34,7 +34,6 @@ Writes follow the specification: an operation mode is only written when the remo
 - LPC/LPP: pending write approvals are dropped when the remote device disconnects, and the heartbeat diagnosis state is guarded against data races
 - CEVC: guards against a missing maximum power value and empty time slot, incentive and energy demand lists
 - Use cases no longer sort shared required server features in place, and `RemoteEntitiesScenarios` returns a copy
-- `ErrOperationOnFunctionNotSupported` stays matchable with `errors.Is` and is no longer logged as an error
 
 ## Introduction
 
