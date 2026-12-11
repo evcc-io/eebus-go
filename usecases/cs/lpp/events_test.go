@@ -3,6 +3,7 @@ package lpp
 import (
 	"fmt"
 
+	"github.com/evcc-io/eebus-go/features/client"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/mocks"
 	"github.com/evcc-io/spine-go/model"
@@ -108,6 +109,7 @@ func (s *CsLPPSuite) Test_deviceConnected_ConcurrentHeartbeatRead() {
 	<-done
 }
 
+// TC_SPINE_RTS_003: subscribe only to the DeviceDiagnosis server of the binding entity
 func (s *CsLPPSuite) Test_multipleDeviceDiagServer() {
 	// multiple entities each with DeviceDiagnosis server
 
@@ -232,9 +234,18 @@ func (s *CsLPPSuite) Test_multipleDeviceDiagServer() {
 	}
 	s.remoteDevice.UpdateDevice(detailedData.DeviceInformation.Description)
 
+	// several DeviceDiagnosis servers, none must be picked before a binding arrives
 	s.sut.deviceConnected(payload)
+	assert.True(s.T(), s.sut.heartbeatKeoWorkaround)
+	assert.Nil(s.T(), s.sut.heartbeatDiag)
 
+	// the entity creating the binding is the one to use
+	payload.Entity = s.remoteDevice.Entity([]model.AddressEntityType{2})
 	s.sut.subscribeHeartbeatWorkaround(payload)
+
+	expected, err := client.NewDeviceDiagnosis(s.sut.LocalEntity, payload.Entity)
+	assert.Nil(s.T(), err)
+	assert.Equal(s.T(), expected, s.sut.heartbeatDiag)
 }
 
 func (s *CsLPPSuite) Test_loadControlLimitDataUpdate() {
