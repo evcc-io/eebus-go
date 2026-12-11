@@ -7,6 +7,21 @@
 >
 > Many thanks to [enbility](https://github.com/enbility) for creating the original library.
 
+This library provides a foundation for implementing [EEBUS](https://eebus.org) use cases in [go](https://golang.org). It uses the SHIP implementation [ship-go](https://github.com/evcc-io/ship-go) and the SPINE implementation [spine-go](https://github.com/evcc-io/spine-go). Both repositories started as part of this repository, before they were moved into their own separate repositories and go packages.
+
+Basic understanding of the EEBUS concepts SHIP and SPINE to use this library is required. Please check the corresponding specifications on the [EEBUS downloads website](https://www.eebus.org/media-downloads/).
+
+## Introduction
+
+The supported functionality contains:
+
+- Support for SHIP 1.0.1 via [ship-go](https://github.com/evcc-io/ship-go)
+- Support for SPINE 1.3.0 via [spine-go](https://github.com/evcc-io/spine-go)
+- Certificate handling
+- mDNS Support, incl. avahi support
+- Connection (websocket) handling, including reconnection and double connections
+- Support for handling pairing of devices
+
 ## Changes compared to enbility/eebus-go
 
 ### Additional use cases
@@ -35,21 +50,6 @@ Writes follow the specification: an operation mode is only written when the remo
 - CEVC: guards against a missing maximum power value and empty time slot, incentive and energy demand lists
 - Use cases no longer sort shared required server features in place, and `RemoteEntitiesScenarios` returns a copy
 - `ErrOperationOnFunctionNotSupported` stays matchable with `errors.Is` and is no longer logged as an error
-
-This library provides a foundation for implementing [EEBUS](https://eebus.org) use cases in [go](https://golang.org). It uses the SHIP implementation [ship-go](https://github.com/evcc-io/ship-go) and the SPINE implementation [spine-go](https://github.com/evcc-io/spine-go). Both repositories started as part of this repository, before they were moved into their own separate repositories and go packages.
-
-Basic understanding of the EEBUS concepts SHIP and SPINE to use this library is required. Please check the corresponding specifications on the [EEBUS downloads website](https://www.eebus.org/media-downloads/).
-
-## Introduction
-
-The supported functionality contains:
-
-- Support for SHIP 1.0.1 via [ship-go](https://github.com/evcc-io/ship-go)
-- Support for SPINE 1.3.0 via [spine-go](https://github.com/evcc-io/spine-go)
-- Certificate handling
-- mDNS Support, incl. avahi support
-- Connection (websocket) handling, including reconnection and double connections
-- Support for handling pairing of devices
 
 ## Packages
 
