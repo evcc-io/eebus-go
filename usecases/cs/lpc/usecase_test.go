@@ -326,8 +326,9 @@ func (s *CsLPCSuite) Test_loadControlWriteCB_CounterCollisionDenied() {
 
 	// a second write reusing the pending counter must not be applied without approval
 	assert.Nil(s.T(), s.loadControlFeature.HandleMessage(limitMsg(5000)))
+	sut := s.sut // the condition goroutine may outlive the assertion
 	assert.Never(s.T(), func() bool {
-		limit, err := s.sut.ConsumptionLimit()
+		limit, err := sut.ConsumptionLimit()
 		return err == nil && limit.Value == 5000
 	}, 500*time.Millisecond, 10*time.Millisecond)
 	assert.Equal(s.T(), 1, len(s.sut.PendingConsumptionLimits()))
