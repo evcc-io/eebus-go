@@ -196,7 +196,7 @@ func registerResultCallback(
 		}
 	}
 	if err := sp.AddResponseCallback(*msgCounter, cb); err != nil {
-		logging.Log().Debugf("failed to add response callback for msgCounter %v: %v", msgCounter, err)
+		logging.Log().Debugf("failed to add response callback for msgCounter %v: %v", *msgCounter, err)
 	}
 }
 
