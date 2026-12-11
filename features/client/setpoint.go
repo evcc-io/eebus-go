@@ -35,6 +35,8 @@ func NewSetpoint(
 	return sp, nil
 }
 
+var _ api.SetpointClientInterface = (*Setpoint)(nil)
+
 // request FunctionTypeSetpointDescriptionListData from a remote device
 func (s *Setpoint) RequestSetpointDescriptions(
 	selector *model.SetpointDescriptionListDataSelectorsType,
@@ -71,7 +73,7 @@ func (s *Setpoint) WriteSetpointListData(
 	// the remote server has to advertise the write operation for this function
 	operation := s.featureRemote.Operations()[model.FunctionTypeSetpointListData]
 	if operation == nil || !operation.Write() {
-		return nil, api.ErrNotSupported
+		return nil, api.ErrOperationOnFunctionNotSupported
 	}
 
 	// use a partial write when the server supports it, otherwise merge the
@@ -96,7 +98,8 @@ func (s *Setpoint) WriteSetpointListData(
 	if filters != nil {
 		cmd.Filter = filters
 		cmd.Function = util.Ptr(model.FunctionTypeSetpointListData)
+		return s.remoteDevice.Sender().Write(s.featureLocal.Address(), s.featureRemote.Address(), cmd)
 	}
 
-	return s.remoteDevice.Sender().Write(s.featureLocal.Address(), s.featureRemote.Address(), cmd)
+	return s.writeFullList(model.FunctionTypeSetpointListData, cmd.SetpointListData, cmd)
 }
