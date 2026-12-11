@@ -10,11 +10,12 @@ name: Claude Issue Agent (reusable)
 #   fix     — on-demand /fix comment by a maintainer: investigate, edit files,
 #             comment, then resolve the invoking comment. The workflow turns the
 #             edits into a PR.
-# The agent runs no git and no GitHub mutation besides its one comment. Its job
-# holds a read-only contents token. Its edits are copied into a fresh clone that
-# it never touched, committed there with hooks disabled, and leave as a patch
-# artifact; the open-pr job checks the maintainer's permission and the touched
-# paths, then pushes from another fresh checkout.
+# The agent runs no git and no GitHub mutation besides its one comment, and may
+# only write inside the workspace. Its job holds a read-only contents token and
+# no step after the agent there holds a token: what the agent wrote leaves as
+# artifacts. Separate jobs apply the triage decision after validating it, turn
+# the fix tree into a patch in a fresh clone with git config, hooks and
+# attributes disabled, and validate and push that patch from a fresh checkout.
 on:
   workflow_call:
     inputs:
@@ -51,7 +52,7 @@ jobs:
       pull-requests: write
       actions: read
     outputs:
-      fix: ${{ steps.fix.outputs.found }}
+      decision: ${{ steps.decision.outputs.found }}
     steps:
       # author_association in the caller also admits org members without
       # access to this repository, a fix needs write access
@@ -141,15 +142,16 @@ jobs:
           additional_permissions: |
             actions: read
           # The agent runs no git and its only GitHub write is one comment on
-          # this issue. Labels, type and close are proposed in a file and applied
-          # by a later step, edits leave through the "Build fix" step. analyze
-          # cannot write files, triage only writes its decision file, fix edits
-          # code; no mode may touch .git. analyze/fix read their invoking comment
-          # with one exact gh api command. Task is blocked so the agent cannot
-          # exit before a background sub-agent returns. Triage and analyze run on
-          # Sonnet to spend less of the subscription quota; a maintainer's fix
-          # keeps the default model.
-          claude_args: ${{ inputs.mode == 'analyze' && format('--model claude-sonnet-5-5 --allowed-tools "Read,Grep,Glob,Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue comment {2} --body:*),Bash(gh issue comment {2} --body-file:*),Bash(gh api repos/{0}/issues/comments/{1} --jq .body)" --disallowed-tools "Task,Edit,Write,NotebookEdit"', github.repository, inputs.comment_id, inputs.issue_number) || (inputs.mode == 'fix' && format('--allowed-tools "Read,Grep,Glob,Edit,Write,Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue comment {2} --body:*),Bash(gh issue comment {2} --body-file:*),Bash(gh api repos/{0}/issues/comments/{1} --jq .body)" --disallowed-tools "Task,NotebookEdit,Edit(./.git/**),Write(./.git/**),Edit(**/.git/**),Write(**/.git/**)"', github.repository, inputs.comment_id, inputs.issue_number) || format('--model claude-sonnet-5-5 --allowed-tools "Read,Grep,Glob,Write,Bash(gh label list:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue comment {0} --body:*),Bash(gh issue comment {0} --body-file:*)" --disallowed-tools "Task,Edit,NotebookEdit,Write(./.git/**),Write(**/.git/**)"', inputs.issue_number)) }}
+          # this issue. analyze cannot write files, triage may only write its
+          # decision file, fix may edit inside the workspace. All modes are
+          # denied .git, /tmp, the runner temp, action and tool directories and
+          # the home dotfiles (not all of //home: the workspace lies below it
+          # and deny rules win over allow rules). analyze/fix read their
+          # invoking comment with one exact gh api command. Task is blocked so
+          # the agent cannot exit before a background sub-agent returns. Triage
+          # and analyze run on Sonnet to spend less of the subscription quota;
+          # a maintainer's fix keeps the default model.
+          claude_args: ${{ inputs.mode == 'analyze' && format('--model claude-sonnet-5-5 --allowed-tools "Read,Grep,Glob,Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue comment {2} --body:*),Bash(gh issue comment {2} --body-file:*),Bash(gh api repos/{0}/issues/comments/{1} --jq .body)" --disallowed-tools "Task,Edit,Write,NotebookEdit"', github.repository, inputs.comment_id, inputs.issue_number) || (inputs.mode == 'fix' && format('--allowed-tools "Read,Grep,Glob,Edit(./**),Write(./**),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue comment {2} --body:*),Bash(gh issue comment {2} --body-file:*),Bash(gh api repos/{0}/issues/comments/{1} --jq .body)" --disallowed-tools "Task,NotebookEdit,Edit(./.git/**),Write(./.git/**),Edit(**/.git/**),Write(**/.git/**),Edit(//tmp/**),Write(//tmp/**),Edit(/{3}/**),Write(/{3}/**),Edit(//home/runner/work/_*/**),Write(//home/runner/work/_*/**),Edit(//home/runner/.*/**),Write(//home/runner/.*/**)"', github.repository, inputs.comment_id, inputs.issue_number, runner.temp) || format('--model claude-sonnet-5-5 --allowed-tools "Read,Grep,Glob,Write(./.triage/decision.json),Bash(gh label list:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue comment {0} --body:*),Bash(gh issue comment {0} --body-file:*)" --disallowed-tools "Task,Edit,NotebookEdit,Write(./.git/**),Write(**/.git/**),Write(//tmp/**),Write(/{1}/**),Write(//home/runner/work/_*/**),Write(//home/runner/.*/**)"', inputs.issue_number, runner.temp)) }}
           prompt: |
             You are the issue triage, analysis and fix agent for the eebus-go
             repository, a Go library implementing EEBUS use cases on top of
@@ -228,7 +230,7 @@ jobs:
             If MODE is "fix", a maintainer asked for a fix via `/fix`:
             - make the minimal change by editing files in the checkout, and add or
               adjust a test next to the changed code. Do not touch `.github/`,
-              `go.mod`, `go.sum` or build scripts: the workflow rejects such fixes.
+              `.gitattributes`, `go.mod`, `go.sum` or build scripts: the workflow rejects such fixes.
             - write the commit message to `.fix/message.txt`: a subject line that
               becomes the PR title, a blank line, then a body starting with
               `fixes #${{ inputs.issue_number }}` that becomes the PR body. No
@@ -243,20 +245,62 @@ jobs:
             Do not minimize or otherwise touch the invoking comment, the workflow
             resolves it once you are done. Do not touch unrelated files.
 
-      # The decision file is agent-written: values are only read with jq,
-      # checked against fixed sets or the live label list, never echoed.
-      - name: Apply triage decision
+      # No step after the agent in this job holds a token: what the agent wrote
+      # leaves as artifacts for the jobs below.
+      - name: Package triage decision
+        id: decision
         if: inputs.mode == 'triage'
-        continue-on-error: true
+        run: |
+          f=.triage/decision.json
+          if [ -f "$f" ] && [ ! -L "$f" ]; then
+            mkdir -p "$RUNNER_TEMP/decision"
+            head -c 10000 "$f" > "$RUNNER_TEMP/decision/decision.json"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload triage decision
+        if: steps.decision.outputs.found == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: decision-${{ inputs.issue_number }}
+          path: ${{ runner.temp }}/decision/decision.json
+
+      - name: Package fix tree
+        if: inputs.mode == 'fix'
+        run: |
+          tar --exclude=.git --exclude=./.attachments --exclude=./.triage \
+            -cf "$RUNNER_TEMP/tree.tar" -C "$GITHUB_WORKSPACE" .
+
+      - name: Upload fix tree
+        if: inputs.mode == 'fix'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tree-${{ inputs.issue_number }}
+          path: ${{ runner.temp }}/tree.tar
+
+  # The decision is agent-written: values are only read with jq, checked
+  # against fixed sets or the live label list, and never echoed.
+  triage-apply:
+    name: Apply triage decision
+    needs: run
+    if: inputs.mode == 'triage' && needs.run.outputs.decision == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Download triage decision
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: decision-${{ inputs.issue_number }}
+          path: ${{ runner.temp }}/decision
+
+      - name: Apply triage decision
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE: ${{ inputs.issue_number }}
         run: |
-          f=.triage/decision.json
-          if [ ! -f "$f" ] || [ -L "$f" ]; then
-            echo "no triage decision"
-            exit 0
-          fi
+          set -euo pipefail
+          f="$RUNNER_TEMP/decision/decision.json"
           label=$(jq -r '.label // "" | tostring' "$f")
           type=$(jq -r '.type // "" | tostring' "$f")
           close=$(jq -r '.close // "" | tostring' "$f")
@@ -268,8 +312,8 @@ jobs:
           fi
 
           if [ -n "$label" ]; then
-            if [[ $label != *$'\n'* && $label != bug ]] &&
-              gh label list --limit 500 --json name --jq '.[].name' | grep -Fxq -- "$label"; then
+            existing=$(gh label list --limit 500 --json name --jq '.[].name')
+            if [[ $label != *$'\n'* && $label != bug ]] && grep -Fxq -- "$label" <<< "$existing"; then
               gh issue edit "$ISSUE" --add-label "$label"
             else
               echo "::warning::proposed label rejected"
@@ -286,61 +330,68 @@ jobs:
             *) echo "::warning::proposed close reason rejected" ;;
           esac
 
-      # The agent's checkout is never used for git: its edits are copied into a
-      # fresh clone, without .git or workflow downloads, and committed there with
-      # hooks, fsmonitor and external diff disabled. No token in this step.
-      - name: Build fix
-        id: fix
-        if: inputs.mode == 'fix'
+  # Turns the agent's tree into a patch without a token: the tree is copied
+  # into a fresh clone, without .git, .gitattributes or symlinks, and diffed
+  # there with global/system git config, hooks, fsmonitor, attributes and
+  # external diff disabled and an empty HOME.
+  export:
+    name: Build fix patch
+    needs: run
+    if: inputs.mode == 'fix'
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      found: ${{ steps.patch.outputs.found }}
+    steps:
+      - name: Download fix tree
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: tree-${{ inputs.issue_number }}
+          path: ${{ runner.temp }}/dl
+
+      - name: Build patch
+        id: patch
         env:
           BASE: ${{ github.sha }}
           ISSUE: ${{ inputs.issue_number }}
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_NOSYSTEM: '1'
         run: |
+          set -euo pipefail
+          export HOME="$RUNNER_TEMP/home"
+          tree="$RUNNER_TEMP/tree"
           clean="$RUNNER_TEMP/clean"
-          rm -rf "$clean"
-          mkdir "$clean"
-          g() { git -C "$clean" -c core.hooksPath=/dev/null -c core.fsmonitor=false -c diff.external= "$@"; }
+          out="$RUNNER_TEMP/out"
+          mkdir -p "$HOME" "$tree" "$clean" "$out"
+          tar --no-same-owner --no-same-permissions -C "$tree" -xf "$RUNNER_TEMP/dl/tree.tar"
+
+          g() { git -C "$clean" -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.attributesFile=/dev/null -c diff.external= "$@"; }
           g init -q
           g fetch -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" "$BASE"
           g checkout -q FETCH_HEAD
-          rsync -a --delete --exclude=.git --exclude=/.attachments --exclude=/.fix --exclude=/.triage \
-            "$GITHUB_WORKSPACE/" "$clean/"
+          rsync -a --delete --no-links --exclude=.git --exclude=.gitattributes --exclude=/.fix "$tree/" "$clean/"
           g add -A
-          if g diff --cached --quiet; then
+          g diff --cached --no-renames --no-ext-diff --no-textconv --binary > "$out/fix.patch"
+          if [ ! -s "$out/fix.patch" ]; then
             echo "no fix"
             exit 0
           fi
 
-          msg="$RUNNER_TEMP/message"
-          src="$GITHUB_WORKSPACE/.fix/message.txt"
-          : > "$msg"
-          # only a regular file inside the workspace, a symlink could point anywhere
-          if [ -f "$src" ] && [ "$(realpath "$src")" = "$src" ]; then
-            head -c 20000 "$src" > "$msg"
+          msg="$tree/.fix/message.txt"
+          if [ -f "$msg" ] && [ ! -L "$msg" ] && [ ! -L "$tree/.fix" ]; then
+            head -c 20000 "$msg" > "$out/message.txt"
           fi
-          [ -s "$msg" ] || printf 'Fix #%s\n\nfixes #%s\n' "$ISSUE" "$ISSUE" > "$msg"
-          g -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -F "$msg"
-          g format-patch -1 --stdout HEAD > "$RUNNER_TEMP/fix.patch"
+          [ -s "$out/message.txt" ] || printf 'Fix #%s\n\nfixes #%s\n' "$ISSUE" "$ISSUE" > "$out/message.txt"
           echo "found=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload fix
-        if: steps.fix.outputs.found == 'true'
+        if: steps.patch.outputs.found == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: fix-${{ inputs.issue_number }}
-          path: ${{ runner.temp }}/fix.patch
-
-      # the agent posts its result as a comment, so the command has been answered
-      # whatever that result was. only a failed run leaves it open
-      - name: Resolve invoking comment
-        if: inputs.comment_node_id != ''
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NODE_ID: ${{ inputs.comment_node_id }}
-        run: |
-          gh api graphql -f id="$NODE_ID" -f query='
-            mutation($id:ID!){minimizeComment(input:{subjectId:$id,classifier:RESOLVED}){minimizedComment{isMinimized}}}'
+          path: |
+            ${{ runner.temp }}/out/fix.patch
+            ${{ runner.temp }}/out/message.txt
 
   # Fresh checkout with the write token: nothing the agent touched runs here,
   # and branch, base and repository are fixed below, not by the agent. Only
@@ -350,8 +401,8 @@ jobs:
   # existing branch.
   open-pr:
     name: Open pull request
-    needs: run
-    if: inputs.mode == 'fix' && needs.run.outputs.fix == 'true'
+    needs: export
+    if: inputs.mode == 'fix' && needs.export.outputs.found == 'true'
     runs-on: ubuntu-latest
     # no permissions block: declaring write here would fail analyze callers that
     # only grant read, even though this job never runs for them
@@ -363,30 +414,63 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: fix-${{ inputs.issue_number }}
-          path: ${{ runner.temp }}
+          path: ${{ runner.temp }}/fix
 
-      - name: Push branch and open pull request
+      - name: Validate, push branch and open pull request
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BASE: ${{ github.sha }}
           BASE_BRANCH: ${{ github.event.repository.default_branch }}
           BRANCH: agent/issue-${{ inputs.issue_number }}
           ISSUE: ${{ inputs.issue_number }}
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_NOSYSTEM: '1'
         run: |
-          g() { git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c diff.external= "$@"; }
-          g -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            am "$RUNNER_TEMP/fix.patch"
+          set -euo pipefail
+          export HOME="$RUNNER_TEMP/home"
+          mkdir -p "$HOME"
+          patch="$RUNNER_TEMP/fix/fix.patch"
+          g() { git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.attributesFile=/dev/null -c diff.external= "$@"; }
 
-          # workflows, dependencies and build scripts stay out of agent fixes
-          if g diff --name-only "$BASE" HEAD | grep -qE \
-            '^\.github/|(^|/)(go\.(mod|sum)|go\.work(\.sum)?|Makefile|GNUmakefile|[^/]*\.mk|[^/]*\.sh|Dockerfile|pyproject\.toml|[^/]*\.lock|package(-lock)?\.json|\.golangci\.ya?ml|\.mockery\.ya?ml|\.goreleaser\.ya?ml)$'; then
-            echo "::error::fix touches workflow, dependency or build files"
+          # workflows, git attributes, dependencies and build scripts stay out of agent fixes
+          deny='^\.github/|(^|/)(\.gitattributes|\.gitmodules|go\.(mod|sum)|go\.work(\.sum)?|Makefile|GNUmakefile|[^/]*\.mk|[^/]*\.sh|Dockerfile|pyproject\.toml|[^/]*\.lock|package(-lock)?\.json|\.golangci\.ya?ml|\.mockery\.ya?ml|\.goreleaser\.ya?ml)$'
+          # $1: NUL-separated path list, $2: numstat when each entry starts with two counts
+          check() {
+            local n=0 p
+            while IFS= read -r -d '' p; do
+              if [ "$2" = numstat ]; then
+                p=${p#*$'\t'}
+                p=${p#*$'\t'}
+              fi
+              n=$((n + 1))
+              if [[ $p =~ $deny ]]; then
+                echo "::error::fix touches workflow, attribute, dependency or build files"
+                exit 1
+              fi
+            done < "$1"
+            # fail closed: a non-empty patch must name its paths
+            if [ "$n" -eq 0 ]; then
+              echo "::error::patch lists no paths"
+              exit 1
+            fi
+          }
+
+          if [ ! -s "$patch" ]; then
+            echo "::error::empty patch"
             exit 1
           fi
-          if g diff --raw "$BASE" HEAD | awk '$2 == "120000"' | grep -q .; then
-            echo "::error::fix adds a symlink"
+          g apply --numstat -z "$patch" > "$RUNNER_TEMP/paths"
+          check "$RUNNER_TEMP/paths" numstat
+          summary=$(g apply --summary "$patch")
+          if [[ $summary =~ mode\ (120000|160000) ]]; then
+            echo "::error::fix adds a symlink or submodule"
             exit 1
           fi
+          g apply --index "$patch"
+          g diff --cached --name-only -z > "$RUNNER_TEMP/staged"
+          check "$RUNNER_TEMP/staged" names
+
+          g -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -F "$RUNNER_TEMP/fix/message.txt"
           g push origin "HEAD:refs/heads/$BRANCH"
 
           args=(--base "$BASE_BRANCH" --head "$BRANCH"
@@ -397,3 +481,21 @@ jobs:
             --jq '[.labels[].name] + (if .type.name == "Bug" then ["bug"] else [] end) | unique | .[]')
           for l in "${labels[@]}"; do args+=(--label "$l"); done
           gh pr create "${args[@]}"
+
+  # the agent posts its result as a comment, so the command has been answered
+  # whatever that result was. only a failed run leaves it open
+  resolve:
+    name: Resolve invoking comment
+    needs: run
+    if: inputs.comment_node_id != ''
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_ID: ${{ inputs.comment_node_id }}
+        run: |
+          gh api graphql -f id="$NODE_ID" -f query='
+            mutation($id:ID!){minimizeComment(input:{subjectId:$id,classifier:RESOLVED}){minimizedComment{isMinimized}}}'
