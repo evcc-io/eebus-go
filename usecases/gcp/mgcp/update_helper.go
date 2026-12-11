@@ -2,10 +2,10 @@ package mgcp
 
 import (
 	"fmt"
-	"github.com/enbility/eebus-go/api"
-	usecaseapi "github.com/enbility/eebus-go/usecases/api"
-	"github.com/enbility/spine-go/model"
-	"github.com/enbility/spine-go/util"
+	"github.com/evcc-io/eebus-go/api"
+	usecaseapi "github.com/evcc-io/eebus-go/usecases/api"
+	"github.com/evcc-io/spine-go/model"
+	"github.com/evcc-io/spine-go/util"
 	"time"
 )
 

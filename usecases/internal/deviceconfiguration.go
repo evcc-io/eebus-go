@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/enbility/eebus-go/features/server"
-	ucapi "github.com/enbility/eebus-go/usecases/api"
-	"github.com/enbility/ship-go/logging"
-	spineapi "github.com/enbility/spine-go/api"
-	"github.com/enbility/spine-go/model"
+	"github.com/evcc-io/eebus-go/features/server"
+	ucapi "github.com/evcc-io/eebus-go/usecases/api"
+	"github.com/evcc-io/ship-go/logging"
+	spineapi "github.com/evcc-io/spine-go/api"
+	"github.com/evcc-io/spine-go/model"
 )
 
 // Check if an incoming device configuration write requires write approval, if yes return `true` otherwise `false`

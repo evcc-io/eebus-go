@@ -4,10 +4,10 @@ import (
 	"testing"
 	"time"
 
-	ucapi "github.com/enbility/eebus-go/usecases/api"
-	spineapi "github.com/enbility/spine-go/api"
-	"github.com/enbility/spine-go/model"
-	"github.com/enbility/spine-go/util"
+	ucapi "github.com/evcc-io/eebus-go/usecases/api"
+	spineapi "github.com/evcc-io/spine-go/api"
+	"github.com/evcc-io/spine-go/model"
+	"github.com/evcc-io/spine-go/util"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -1171,7 +1171,7 @@ func (s *InternalSuite) Test_WriteLoadControlLimits() {
 	}
 }
 
-// Regression for https://github.com/enbility/eebus-go/issues/217 — a remote may
+// Regression for https://github.com/evcc-io/eebus-go/issues/217 — a remote may
 // expose more than one ElectricalConnectionParameterDescription per phase (e.g.
 // voltage and current). The resolver must pick the description whose
 // MeasurementId is referenced by a LoadControlLimitDescription rather than

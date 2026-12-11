@@ -1,9 +1,9 @@
 package opev
 
 import (
-	ucapi "github.com/enbility/eebus-go/usecases/api"
-	"github.com/enbility/ship-go/util"
-	"github.com/enbility/spine-go/model"
+	ucapi "github.com/evcc-io/eebus-go/usecases/api"
+	"github.com/evcc-io/ship-go/util"
+	"github.com/evcc-io/spine-go/model"
 	"github.com/stretchr/testify/assert"
 )
 

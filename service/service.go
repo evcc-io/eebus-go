@@ -7,15 +7,15 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/enbility/eebus-go/api"
-	shipapi "github.com/enbility/ship-go/api"
-	"github.com/enbility/ship-go/cert"
-	"github.com/enbility/ship-go/hub"
-	"github.com/enbility/ship-go/logging"
-	"github.com/enbility/ship-go/mdns"
-	spineapi "github.com/enbility/spine-go/api"
-	"github.com/enbility/spine-go/model"
-	"github.com/enbility/spine-go/spine"
+	"github.com/evcc-io/eebus-go/api"
+	shipapi "github.com/evcc-io/ship-go/api"
+	"github.com/evcc-io/ship-go/cert"
+	"github.com/evcc-io/ship-go/hub"
+	"github.com/evcc-io/ship-go/logging"
+	"github.com/evcc-io/ship-go/mdns"
+	spineapi "github.com/evcc-io/spine-go/api"
+	"github.com/evcc-io/spine-go/model"
+	"github.com/evcc-io/spine-go/spine"
 )
 
 // A service is the central element of an EEBUS service

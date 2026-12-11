@@ -6,11 +6,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/enbility/eebus-go/api"
-	"github.com/enbility/eebus-go/service"
+	"github.com/evcc-io/eebus-go/api"
+	"github.com/evcc-io/eebus-go/service"
 	"golang.org/x/exp/jsonrpc2"
 
-	shipapi "github.com/enbility/ship-go/api"
+	shipapi "github.com/evcc-io/ship-go/api"
 )
 
 type Remote struct {

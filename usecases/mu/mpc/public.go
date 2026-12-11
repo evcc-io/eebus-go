@@ -3,10 +3,10 @@ package mpc
 import (
 	"time"
 
-	"github.com/enbility/eebus-go/api"
-	"github.com/enbility/eebus-go/features/server"
-	usecaseapi "github.com/enbility/eebus-go/usecases/api"
-	"github.com/enbility/spine-go/model"
+	"github.com/evcc-io/eebus-go/api"
+	"github.com/evcc-io/eebus-go/features/server"
+	usecaseapi "github.com/evcc-io/eebus-go/usecases/api"
+	"github.com/evcc-io/spine-go/model"
 )
 
 // ------------------------- Getters ------------------------- //

@@ -1,10 +1,10 @@
-module github.com/enbility/eebus-go
+module github.com/evcc-io/eebus-go
 
 go 1.25.0
 
 require (
-	github.com/enbility/ship-go v0.7.0
-	github.com/enbility/spine-go v0.8.0
+	github.com/evcc-io/ship-go v0.6.1-0.20261211124400-465cecb4bca6
+	github.com/evcc-io/spine-go v0.7.1-0.20261211124437-485c2ff14b93
 	github.com/stretchr/testify v1.11.1
 	golang.org/x/exp/jsonrpc2 v0.0.0-20240909161429-701f63a606c0
 )
@@ -12,7 +12,7 @@ require (
 require (
 	github.com/davecgh/go-spew v1.1.1 // indirect
 	github.com/enbility/go-avahi v1.1.0 // indirect
-	github.com/enbility/zeroconf/v3 v3.0.0 // indirect
+	github.com/evcc-io/zeroconf/v3 v3.0.1-0.20261211124215-7a9cc31f7b82 // indirect
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
 	github.com/golanguzb70/lrucache v1.2.0 // indirect
 	github.com/gorilla/websocket v1.5.3 // indirect

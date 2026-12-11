@@ -4,12 +4,12 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/enbility/eebus-go/api"
-	"github.com/enbility/eebus-go/features/server"
-	"github.com/enbility/eebus-go/usecases/usecase"
-	spineapi "github.com/enbility/spine-go/api"
-	"github.com/enbility/spine-go/model"
-	"github.com/enbility/spine-go/util"
+	"github.com/evcc-io/eebus-go/api"
+	"github.com/evcc-io/eebus-go/features/server"
+	"github.com/evcc-io/eebus-go/usecases/usecase"
+	spineapi "github.com/evcc-io/spine-go/api"
+	"github.com/evcc-io/spine-go/model"
+	"github.com/evcc-io/spine-go/util"
 )
 
 type PhaseMeasurementIdMap map[model.ElectricalConnectionPhaseNameType]*model.MeasurementIdType

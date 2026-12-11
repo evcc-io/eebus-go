@@ -9,8 +9,8 @@ import (
 	"reflect"
 	"strings"
 
-	spineapi "github.com/enbility/spine-go/api"
-	"github.com/enbility/spine-go/model"
+	spineapi "github.com/evcc-io/spine-go/api"
+	"github.com/evcc-io/spine-go/model"
 	"golang.org/x/exp/jsonrpc2"
 )
 

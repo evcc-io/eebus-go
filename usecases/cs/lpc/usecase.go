@@ -4,16 +4,16 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/enbility/eebus-go/api"
-	features "github.com/enbility/eebus-go/features/client"
-	"github.com/enbility/eebus-go/features/server"
-	ucapi "github.com/enbility/eebus-go/usecases/api"
-	"github.com/enbility/eebus-go/usecases/internal"
-	"github.com/enbility/eebus-go/usecases/usecase"
-	"github.com/enbility/ship-go/logging"
-	spineapi "github.com/enbility/spine-go/api"
-	"github.com/enbility/spine-go/model"
-	"github.com/enbility/spine-go/util"
+	"github.com/evcc-io/eebus-go/api"
+	features "github.com/evcc-io/eebus-go/features/client"
+	"github.com/evcc-io/eebus-go/features/server"
+	ucapi "github.com/evcc-io/eebus-go/usecases/api"
+	"github.com/evcc-io/eebus-go/usecases/internal"
+	"github.com/evcc-io/eebus-go/usecases/usecase"
+	"github.com/evcc-io/ship-go/logging"
+	spineapi "github.com/evcc-io/spine-go/api"
+	"github.com/evcc-io/spine-go/model"
+	"github.com/evcc-io/spine-go/util"
 )
 
 type LPC struct {

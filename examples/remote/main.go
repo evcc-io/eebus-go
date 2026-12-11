@@ -4,7 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"flag"
-	"github.com/enbility/eebus-go/usecases/cem/ohpcf"
+	"github.com/evcc-io/eebus-go/usecases/cem/ohpcf"
 	"log"
 	"net"
 	"os"
@@ -13,15 +13,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/enbility/eebus-go/api"
-	"github.com/enbility/eebus-go/usecases/cem/evcc"
-	"github.com/enbility/eebus-go/usecases/cem/evsecc"
-	eglpc "github.com/enbility/eebus-go/usecases/eg/lpc"
-	"github.com/enbility/eebus-go/usecases/ma/mpc"
-	shipapi "github.com/enbility/ship-go/api"
-	"github.com/enbility/ship-go/cert"
-	spineapi "github.com/enbility/spine-go/api"
-	"github.com/enbility/spine-go/model"
+	"github.com/evcc-io/eebus-go/api"
+	"github.com/evcc-io/eebus-go/usecases/cem/evcc"
+	"github.com/evcc-io/eebus-go/usecases/cem/evsecc"
+	eglpc "github.com/evcc-io/eebus-go/usecases/eg/lpc"
+	"github.com/evcc-io/eebus-go/usecases/ma/mpc"
+	shipapi "github.com/evcc-io/ship-go/api"
+	"github.com/evcc-io/ship-go/cert"
+	spineapi "github.com/evcc-io/spine-go/api"
+	"github.com/evcc-io/spine-go/model"
 )
 
 type eebusConfiguration struct {

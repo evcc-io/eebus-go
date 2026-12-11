@@ -1,7 +1,7 @@
 package opev
 
 import (
-	"github.com/enbility/spine-go/model"
+	"github.com/evcc-io/spine-go/model"
 	"github.com/stretchr/testify/assert"
 )
 
