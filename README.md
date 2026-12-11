@@ -7,6 +7,35 @@
 >
 > Many thanks to [enbility](https://github.com/enbility) for creating the original library.
 
+## Changes compared to enbility/eebus-go
+
+### Additional use cases
+
+HVAC use cases for the configuration or monitoring appliance, e.g. a CEM, which reads and controls DHW circuits, rooms and outdoor temperature sensors of heat pumps and other HVAC devices:
+
+| Use case | Package | Remote actor | Functionality |
+|---|---|---|---|
+| Configuration of DHW System Function (CDSF) | `usecases/ca/cdsf` | DHW Circuit | read the operation modes and the current mode, write the operation mode, start and stop a one-time DHW charge |
+| Configuration of Room Heating System Function (CRHSF) | `usecases/ca/crhsf` | HVAC Room | read the operation modes and the current mode, write the operation mode |
+| Configuration of Room Cooling System Function (CRCSF) | `usecases/ca/crcsf` | HVAC Room | read the operation modes and the current mode, write the operation mode |
+| Configuration of Room Heating Temperature (CRHT) | `usecases/ca/crht` | HVAC Room | read the temperature setpoints and their constraints, write a setpoint |
+| Configuration of Room Cooling Temperature (CRCT) | `usecases/ca/crct` | HVAC Room | read the temperature setpoints and their constraints, write a setpoint |
+| Monitoring of DHW System Function (MDSF) | `usecases/ma/mdsf` | DHW Circuit | read the operation modes, the current mode and the overrun status |
+| Monitoring of Room Heating System Function (MRHSF) | `usecases/ma/mrhsf` | HVAC Room | read the operation modes and the current mode |
+| Monitoring of Room Cooling System Function (MRCSF) | `usecases/ma/mrcsf` | HVAC Room | read the operation modes and the current mode |
+| Monitoring of Room Temperature (MRT) | `usecases/ma/mrt` | HVAC Room | read the room temperature |
+| Monitoring of Outdoor Temperature (MOT) | `usecases/ma/mot` | Outdoor Temperature Sensor | read the outdoor temperature |
+
+Writes follow the specification: an operation mode is only written when the remote device marks it changeable. `features/client` adds the `Hvac` and `Setpoint` client features used by these use cases.
+
+### Fixes
+
+- Inactive load control limits no longer require a value (port of enbility/eebus-go#271)
+- LPC/LPP: pending write approvals are dropped when the remote device disconnects, and the heartbeat diagnosis state is guarded against data races
+- CEVC: guards against a missing maximum power value and empty time slot, incentive and energy demand lists
+- Use cases no longer sort shared required server features in place, and `RemoteEntitiesScenarios` returns a copy
+- `ErrOperationOnFunctionNotSupported` stays matchable with `errors.Is` and is no longer logged as an error
+
 This library provides a foundation for implementing [EEBUS](https://eebus.org) use cases in [go](https://golang.org). It uses the SHIP implementation [ship-go](https://github.com/evcc-io/ship-go) and the SPINE implementation [spine-go](https://github.com/evcc-io/spine-go). Both repositories started as part of this repository, before they were moved into their own separate repositories and go packages.
 
 Basic understanding of the EEBUS concepts SHIP and SPINE to use this library is required. Please check the corresponding specifications on the [EEBUS downloads website](https://www.eebus.org/media-downloads/).
