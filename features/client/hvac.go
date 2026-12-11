@@ -75,6 +75,64 @@ func (h *Hvac) RequestHvacSystemFunctionSetpointRelations(
 	return h.requestData(model.FunctionTypeHvacSystemFunctionSetPointRelationListData, selector, elements)
 }
 
+// request FunctionTypeHvacOverrunDescriptionListData from a remote device
+func (h *Hvac) RequestHvacOverrunDescriptions(
+	selector *model.HvacOverrunDescriptionListDataSelectorsType,
+	elements *model.HvacOverrunDescriptionDataElementsType,
+) (*model.MsgCounterType, error) {
+	return h.requestData(model.FunctionTypeHvacOverrunDescriptionListData, selector, elements)
+}
+
+// request FunctionTypeHvacOverrunListData from a remote device
+func (h *Hvac) RequestHvacOverruns(
+	selector *model.HvacOverrunListDataSelectorsType,
+	elements *model.HvacOverrunDataElementsType,
+) (*model.MsgCounterType, error) {
+	return h.requestData(model.FunctionTypeHvacOverrunListData, selector, elements)
+}
+
+// write the given HVAC overrun data to the remote device,
+// e.g. to start or stop an overrun
+func (h *Hvac) WriteHvacOverrunListData(
+	data []model.HvacOverrunDataType,
+) (*model.MsgCounterType, error) {
+	if len(data) == 0 {
+		return nil, api.ErrMissingData
+	}
+
+	// the remote server has to advertise the write operation for this function
+	operation := h.featureRemote.Operations()[model.FunctionTypeHvacOverrunListData]
+	if operation == nil || !operation.Write() {
+		return nil, api.ErrNotSupported
+	}
+
+	// use a partial write when the server supports it, otherwise merge the
+	// modified entries into the cached list and write the complete list, so
+	// unrelated overruns are not dropped by a full replacement
+	filters := []model.FilterType{*model.NewFilterTypePartial()}
+	if !operation.WritePartial() {
+		filters = nil
+		updateData := &model.HvacOverrunListDataType{
+			HvacOverrunData: data,
+		}
+		if mergedData, err := h.featureRemote.UpdateData(false, model.FunctionTypeHvacOverrunListData, updateData, nil, nil); err == nil {
+			data = mergedData.([]model.HvacOverrunDataType)
+		}
+	}
+
+	cmd := model.CmdType{
+		HvacOverrunListData: &model.HvacOverrunListDataType{
+			HvacOverrunData: data,
+		},
+	}
+	if filters != nil {
+		cmd.Filter = filters
+		cmd.Function = util.Ptr(model.FunctionTypeHvacOverrunListData)
+	}
+
+	return h.remoteDevice.Sender().Write(h.featureLocal.Address(), h.featureRemote.Address(), cmd)
+}
+
 // write the given HVAC system function data to the remote device,
 // e.g. to change the current operation mode of a system function
 func (h *Hvac) WriteHvacSystemFunctionListData(
