@@ -91,7 +91,7 @@ func (t *targetList) Set(value string) error {
 	if strings.HasPrefix(value, "SHIP;") {
 		pt, err := NewPairingTargetFromQrCode(value)
 		if err != nil {
-			return fmt.Errorf("failed to decode QR input: %v", err)
+			return fmt.Errorf("failed to decode QR input: %w", err)
 		}
 
 		*t = append(*t, pt)
@@ -121,7 +121,7 @@ func (t *targetList) Set(value string) error {
 		case "secret":
 			decoded, err := base64.StdEncoding.DecodeString(val)
 			if err != nil {
-				return fmt.Errorf("invalid base64 for secret: %v", err)
+				return fmt.Errorf("invalid base64 for secret: %w", err)
 			}
 			pt.Secret = decoded
 		default:
@@ -209,7 +209,9 @@ func (h *controlbox) run() {
 	for _, pairingTarget := range config.pairingTargets {
 		identity := shipapi.NewServiceIdentity("", pairingTarget.Fingerprint, pairingTarget.ShipID)
 		h.myService.RegisterRemoteService(identity)
-		h.myService.StartAnnouncementTo(pairingTarget)
+		if err := h.myService.StartAnnouncementTo(pairingTarget); err != nil {
+			fmt.Println(err)
+		}
 	}
 	// defer h.myService.Shutdown()
 }

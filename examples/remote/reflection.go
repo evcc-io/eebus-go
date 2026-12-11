@@ -234,5 +234,4 @@ func (svc *staticReceiverProxy) Call(remote *Remote, methodName string, params j
 	}
 
 	return callMethod(remote, methodName, method, splitParams)
-
 }

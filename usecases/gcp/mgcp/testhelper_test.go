@@ -8,7 +8,6 @@ import (
 	shipapi "github.com/evcc-io/ship-go/api"
 	"github.com/evcc-io/ship-go/cert"
 	spineapi "github.com/evcc-io/spine-go/api"
-	spinemocks "github.com/evcc-io/spine-go/mocks"
 	"github.com/evcc-io/spine-go/model"
 	"github.com/evcc-io/spine-go/util"
 	"github.com/stretchr/testify/mock"
@@ -17,8 +16,6 @@ import (
 	"testing"
 	"time"
 )
-
-const remoteSki string = "testremoteski"
 
 func TestMuMPCPublicSuite(t *testing.T) {
 	suite.Run(t, new(GcpMpcgSuite))
@@ -30,13 +27,6 @@ type GcpMpcgSuite struct {
 	sut *MGCP
 
 	service api.ServiceInterface
-
-	remoteDevice     spineapi.DeviceRemoteInterface
-	mockRemoteEntity *spinemocks.EntityRemoteInterface
-	monitoredEntity  spineapi.EntityRemoteInterface
-	loadControlFeature,
-	deviceDiagnosisFeature,
-	deviceConfigurationFeature spineapi.FeatureLocalInterface
 
 	eventCalled bool
 	localEntity spineapi.EntityLocalInterface
