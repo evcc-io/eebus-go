@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/evcc-io/eebus-go/api"
-	features "github.com/evcc-io/eebus-go/features/client"
 	"github.com/evcc-io/eebus-go/features/server"
 	ucapi "github.com/evcc-io/eebus-go/usecases/api"
 	"github.com/evcc-io/eebus-go/usecases/internal"
@@ -26,8 +25,9 @@ type LPC struct {
 	pendingDeviceConfigMux sync.Mutex
 	pendingDeviceConfigs   map[model.MsgCounterType]*spineapi.Message
 
-	heartbeatMux  sync.Mutex
-	heartbeatDiag *features.DeviceDiagnosis
+	heartbeatMux      sync.Mutex
+	heartbeatEntity   spineapi.EntityRemoteInterface
+	heartbeatReceived time.Time // local receipt time, the heartbeat timestamp is set by the remote clock
 
 	heartbeatKeoWorkaround bool // required because KEO Stack uses multiple identical entities for the same functionality, and it is not clear which to use
 }
@@ -177,6 +177,11 @@ func (e *LPC) loadControlWriteCB(msg *spineapi.Message) {
 			}
 			return
 		}
+
+		// pending writes are keyed by message counter only, so a colliding write can not be offered for approval
+		e.pendingMux.Unlock()
+		go e.approveOrDenyConsumptionLimit(msg, false, "message counter already pending")
+		return
 	}
 	e.pendingMux.Unlock()
 
@@ -227,6 +232,7 @@ func (e *LPC) deviceConfigurationWriteCB(msg *spineapi.Message) {
 			return
 		}
 		e.pendingDeviceConfigMux.Unlock()
+		go e.approveOrDenyDeviceConfiguration(msg, false, "message counter already pending")
 		return
 	}
 
