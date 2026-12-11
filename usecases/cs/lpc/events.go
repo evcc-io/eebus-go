@@ -1,6 +1,8 @@
 package lpc
 
 import (
+	"maps"
+
 	"github.com/evcc-io/eebus-go/features/client"
 	"github.com/evcc-io/eebus-go/features/server"
 	internal "github.com/evcc-io/eebus-go/usecases/internal"
@@ -14,6 +16,11 @@ import (
 func (e *LPC) HandleEvent(payload spineapi.EventPayload) {
 	if internal.IsDeviceConnected(payload) {
 		e.deviceConnected(payload)
+		return
+	}
+
+	if internal.IsDeviceDisconnected(payload) {
+		e.deviceDisconnected(payload)
 		return
 	}
 
@@ -101,7 +108,9 @@ func (e *LPC) deviceConnected(payload spineapi.EventPayload) {
 	// we only found one matching entity, as it should be, subscribe
 	if len(deviceDiagEntities) == 1 {
 		if localDeviceDiag, err := client.NewDeviceDiagnosis(e.LocalEntity, deviceDiagEntities[0]); err == nil {
+			e.heartbeatMux.Lock()
 			e.heartbeatDiag = localDeviceDiag
+			e.heartbeatMux.Unlock()
 			if !localDeviceDiag.HasSubscription() {
 				if _, err := localDeviceDiag.Subscribe(); err != nil {
 					logging.Log().Debug(err)
@@ -119,15 +128,38 @@ func (e *LPC) deviceConnected(payload spineapi.EventPayload) {
 	// we found more than one matching entity, this is not good
 	// according to KEO the subscription should be done on the entity that requests a binding to
 	// the local loadControlLimit server feature
+	e.heartbeatMux.Lock()
 	e.heartbeatKeoWorkaround = true
+	e.heartbeatMux.Unlock()
+}
+
+// a remote device was disconnected, drop its pending write approvals
+func (e *LPC) deviceDisconnected(payload spineapi.EventPayload) {
+	fromDevice := func(_ model.MsgCounterType, msg *spineapi.Message) bool {
+		return msg.DeviceRemote.Ski() == payload.Ski
+	}
+
+	e.pendingMux.Lock()
+	maps.DeleteFunc(e.pendingLimits, fromDevice)
+	e.pendingMux.Unlock()
+
+	e.pendingDeviceConfigMux.Lock()
+	maps.DeleteFunc(e.pendingDeviceConfigs, fromDevice)
+	e.pendingDeviceConfigMux.Unlock()
 }
 
 // subscribe to the DeviceDiagnosis Server of the entity that created a binding
 func (e *LPC) subscribeHeartbeatWorkaround(payload spineapi.EventPayload) {
+	e.heartbeatMux.Lock()
+	keoWorkaround := e.heartbeatKeoWorkaround
+	e.heartbeatMux.Unlock()
+
 	// is the workaround is needed?
-	if e.heartbeatKeoWorkaround {
+	if keoWorkaround {
 		if localDeviceDiag, err := client.NewDeviceDiagnosis(e.LocalEntity, payload.Entity); err == nil {
+			e.heartbeatMux.Lock()
 			e.heartbeatDiag = localDeviceDiag
+			e.heartbeatMux.Unlock()
 			if !localDeviceDiag.HasSubscription() {
 				if _, err := localDeviceDiag.Subscribe(); err != nil {
 					logging.Log().Debug(err)
