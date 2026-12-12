@@ -1,4 +1,4 @@
-package lpc
+package powerlimit
 
 import (
 	"github.com/evcc-io/eebus-go/features/client"
@@ -10,7 +10,7 @@ import (
 )
 
 // handle SPINE events
-func (e *LPC) HandleEvent(payload spineapi.EventPayload) {
+func (e *PowerLimit) HandleEvent(payload spineapi.EventPayload) {
 	if !e.IsCompatibleEntityType(payload.Entity) {
 		return
 	}
@@ -20,7 +20,7 @@ func (e *LPC) HandleEvent(payload spineapi.EventPayload) {
 	}
 
 	if internal.IsHeartbeat(payload) && e.EventCB != nil {
-		e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateHeartbeat)
+		e.EventCB(payload.Ski, payload.Device, payload.Entity, e.events.Heartbeat)
 		return
 	}
 
@@ -48,7 +48,7 @@ func (e *LPC) HandleEvent(payload spineapi.EventPayload) {
 }
 
 // the remote entity was connected
-func (e *LPC) connected(entity spineapi.EntityRemoteInterface) {
+func (e *PowerLimit) connected(entity spineapi.EntityRemoteInterface) {
 	// initialise features, e.g. subscriptions, descriptions
 	if loadControl, err := client.NewLoadControl(e.LocalEntity, entity); err == nil {
 		if !loadControl.HasSubscription() {
@@ -66,7 +66,7 @@ func (e *LPC) connected(entity spineapi.EntityRemoteInterface) {
 		// get descriptions
 		selector := &model.LoadControlLimitDescriptionListDataSelectorsType{
 			LimitType:      util.Ptr(model.LoadControlLimitTypeTypeSignDependentAbsValueLimit),
-			LimitDirection: util.Ptr(model.EnergyDirectionTypeConsume),
+			LimitDirection: util.Ptr(e.direction),
 			ScopeType:      util.Ptr(model.ScopeTypeTypeActivePowerLimit),
 		}
 		if _, err := loadControl.RequestLimitDescriptions(selector, nil); err != nil {
@@ -124,8 +124,8 @@ func (e *LPC) connected(entity spineapi.EntityRemoteInterface) {
 	}
 }
 
-// the electrical connection power consumption nominal max was updated
-func (e *LPC) electricalConnectionCharacteristicDataUpdate(payload spineapi.EventPayload) {
+// the electrical connection power consumption or production nominal max was updated
+func (e *PowerLimit) electricalConnectionCharacteristicDataUpdate(payload spineapi.EventPayload) {
 	if electricalConnection, err := client.NewElectricalConnection(e.LocalEntity, payload.Entity); err == nil {
 		filter := model.ElectricalConnectionCharacteristicDataType{
 			CharacteristicType:    util.Ptr(e.characteristicType(payload.Entity)),
@@ -133,19 +133,19 @@ func (e *LPC) electricalConnectionCharacteristicDataUpdate(payload spineapi.Even
 		}
 
 		if electricalConnection.CheckEventPayloadDataForFilterDescriptionList(payload.Data, filter) && e.EventCB != nil {
-			e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdatePowerConsumptionNominalMax)
+			e.EventCB(payload.Ski, payload.Device, payload.Entity, e.events.NominalMax)
 		}
 	}
 }
 
 // the load control limit description data was updated
-func (e *LPC) loadControlLimitDescriptionDataUpdate(entity spineapi.EntityRemoteInterface) {
+func (e *PowerLimit) loadControlLimitDescriptionDataUpdate(entity spineapi.EntityRemoteInterface) {
 	if loadControl, err := client.NewLoadControl(e.LocalEntity, entity); err == nil {
 		// get values
 		var selector *model.LoadControlLimitListDataSelectorsType
 		filter := model.LoadControlLimitDescriptionDataType{
 			LimitType:      util.Ptr(model.LoadControlLimitTypeTypeSignDependentAbsValueLimit),
-			LimitDirection: util.Ptr(model.EnergyDirectionTypeConsume),
+			LimitDirection: util.Ptr(e.direction),
 			ScopeType:      util.Ptr(model.ScopeTypeTypeActivePowerLimit),
 		}
 		if descs, err := loadControl.GetLimitDescriptionsForFilter(filter); err == nil && len(descs) > 0 {
@@ -160,21 +160,21 @@ func (e *LPC) loadControlLimitDescriptionDataUpdate(entity spineapi.EntityRemote
 }
 
 // the load control limit data was updated
-func (e *LPC) loadControlLimitDataUpdate(payload spineapi.EventPayload) {
+func (e *PowerLimit) loadControlLimitDataUpdate(payload spineapi.EventPayload) {
 	if lc, err := client.NewLoadControl(e.LocalEntity, payload.Entity); err == nil {
 		filter := model.LoadControlLimitDescriptionDataType{
 			LimitType:      util.Ptr(model.LoadControlLimitTypeTypeSignDependentAbsValueLimit),
-			LimitDirection: util.Ptr(model.EnergyDirectionTypeConsume),
+			LimitDirection: util.Ptr(e.direction),
 			ScopeType:      util.Ptr(model.ScopeTypeTypeActivePowerLimit),
 		}
 		if lc.CheckEventPayloadDataForFilter(payload.Data, filter) && e.EventCB != nil {
-			e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateLimit)
+			e.EventCB(payload.Ski, payload.Device, payload.Entity, e.events.Limit)
 		}
 	}
 }
 
 // the configuration key description data was updated
-func (e *LPC) configurationDescriptionDataUpdate(entity spineapi.EntityRemoteInterface) {
+func (e *PowerLimit) configurationDescriptionDataUpdate(entity spineapi.EntityRemoteInterface) {
 	if deviceConfiguration, err := client.NewDeviceConfiguration(e.LocalEntity, entity); err == nil {
 		// key value descriptions received, now get the data
 		if _, err := deviceConfiguration.RequestKeyValues(nil, nil); err != nil {
@@ -184,17 +184,17 @@ func (e *LPC) configurationDescriptionDataUpdate(entity spineapi.EntityRemoteInt
 }
 
 // the configuration key data was updated
-func (e *LPC) configurationDataUpdate(payload spineapi.EventPayload) {
+func (e *PowerLimit) configurationDataUpdate(payload spineapi.EventPayload) {
 	if dc, err := client.NewDeviceConfiguration(e.LocalEntity, payload.Entity); err == nil {
 		filter := model.DeviceConfigurationKeyValueDescriptionDataType{
-			KeyName: util.Ptr(model.DeviceConfigurationKeyNameTypeFailsafeConsumptionActivePowerLimit),
+			KeyName: util.Ptr(e.failsafeLimitKey),
 		}
 		if dc.CheckEventPayloadDataForFilter(payload.Data, filter) && e.EventCB != nil {
-			e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateFailsafeConsumptionActivePowerLimit)
+			e.EventCB(payload.Ski, payload.Device, payload.Entity, e.events.FailsafeLimit)
 		}
 		filter.KeyName = util.Ptr(model.DeviceConfigurationKeyNameTypeFailsafeDurationMinimum)
 		if dc.CheckEventPayloadDataForFilter(payload.Data, filter) && e.EventCB != nil {
-			e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateFailsafeDurationMinimum)
+			e.EventCB(payload.Ski, payload.Device, payload.Entity, e.events.FailsafeDurationMinimum)
 		}
 	}
 }

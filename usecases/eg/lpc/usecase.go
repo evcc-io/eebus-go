@@ -1,16 +1,15 @@
 package lpc
 
 import (
-	"errors"
 	"github.com/evcc-io/eebus-go/api"
 	ucapi "github.com/evcc-io/eebus-go/usecases/api"
-	usecase "github.com/evcc-io/eebus-go/usecases/usecase"
+	"github.com/evcc-io/eebus-go/usecases/eg/internal/powerlimit"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
 )
 
 type LPC struct {
-	*usecase.UseCaseBase
+	*powerlimit.PowerLimit
 }
 
 var _ ucapi.EgLPCInterface = (*LPC)(nil)
@@ -22,7 +21,6 @@ var _ ucapi.EgLPCInterface = (*LPC)(nil)
 //   - localEntity: The local entity which should support the use case
 //   - eventCB: The callback to be called when an event is triggered (optional, can be nil)
 func NewLPC(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCallback) *LPC {
-	validActorTypes := []model.UseCaseActorType{model.UseCaseActorTypeControllableSystem}
 	validEntityTypes := []model.EntityTypeType{
 		model.EntityTypeTypeBatterySystem,
 		model.EntityTypeTypeCEM,
@@ -33,69 +31,75 @@ func NewLPC(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCa
 		model.EntityTypeTypeSmartEnergyAppliance,
 		model.EntityTypeTypeSubMeterElectricity,
 	}
-	useCaseScenarios := []api.UseCaseScenario{
-		{
-			Scenario:       model.UseCaseScenarioSupportType(1),
-			Mandatory:      true,
-			ServerFeatures: []model.FeatureTypeType{model.FeatureTypeTypeLoadControl},
-		},
-		{
-			Scenario:       model.UseCaseScenarioSupportType(2),
-			Mandatory:      true,
-			ServerFeatures: []model.FeatureTypeType{model.FeatureTypeTypeDeviceConfiguration},
-		},
-		{
-			Scenario:       model.UseCaseScenarioSupportType(3),
-			Mandatory:      true,
-			ServerFeatures: []model.FeatureTypeType{model.FeatureTypeTypeDeviceDiagnosis},
-		},
-		{
-			Scenario:       model.UseCaseScenarioSupportType(4),
-			Mandatory:      false,
-			ServerFeatures: []model.FeatureTypeType{model.FeatureTypeTypeElectricalConnection},
-		},
+
+	return &LPC{
+		PowerLimit: powerlimit.New(
+			localEntity,
+			eventCB,
+			model.UseCaseNameTypeLimitationOfPowerConsumption,
+			model.EnergyDirectionTypeConsume,
+			validEntityTypes,
+			powerlimit.Events{
+				UseCaseSupportUpdate:    UseCaseSupportUpdate,
+				Limit:                   DataUpdateLimit,
+				FailsafeLimit:           DataUpdateFailsafeConsumptionActivePowerLimit,
+				FailsafeDurationMinimum: DataUpdateFailsafeDurationMinimum,
+				Heartbeat:               DataUpdateHeartbeat,
+				NominalMax:              DataUpdatePowerConsumptionNominalMax,
+			},
+		),
 	}
-
-	usecase := usecase.NewUseCaseBase(
-		localEntity,
-		model.UseCaseActorTypeEnergyGuard,
-		model.UseCaseNameTypeLimitationOfPowerConsumption,
-		"1.0.0",
-		"release",
-		useCaseScenarios,
-		eventCB,
-		UseCaseSupportUpdate,
-		validActorTypes,
-		validEntityTypes,
-		false,
-	)
-
-	uc := &LPC{
-		UseCaseBase: usecase,
-	}
-
-	_ = localEntity.Device().Events().Subscribe(uc)
-
-	return uc
 }
 
-func (e *LPC) AddFeatures() error {
-	// client features
-	var clientFeatures = []model.FeatureTypeType{
-		model.FeatureTypeTypeGeneric,
-	}
-	for _, feature := range clientFeatures {
-		if f := e.LocalEntity.GetOrAddFeature(feature, model.RoleTypeClient); f == nil {
-			return errors.New("could not add feature: " + string(feature))
-		}
-	}
+// Scenario 1
 
-	// server features
-	f := e.LocalEntity.GetOrAddFeature(model.FeatureTypeTypeDeviceDiagnosis, model.RoleTypeServer)
-	if f == nil {
-		return errors.New("could not add feature: " + string(model.FeatureTypeTypeDeviceDiagnosis))
-	}
-	f.AddFunctionType(model.FunctionTypeDeviceDiagnosisHeartbeatData, true, false)
+// return the current loadcontrol limit data
+//
+// parameters:
+//   - entity: the entity of the e.g. EVSE
+//
+// possible errors:
+//   - ErrDataNotAvailable if no such limit is (yet) available
+//   - and others
+func (e *LPC) ConsumptionLimit(entity spineapi.EntityRemoteInterface) (ucapi.LoadLimit, error) {
+	return e.Limit(entity)
+}
 
-	return nil
+// send new LoadControlLimits
+//
+// parameters:
+//   - entity: the entity of the e.g. EVSE
+//   - limit: load limit data
+//   - resultCB: callback function for handling the result response
+func (e *LPC) WriteConsumptionLimit(
+	entity spineapi.EntityRemoteInterface,
+	limit ucapi.LoadLimit,
+	resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType),
+) (*model.MsgCounterType, error) {
+	return e.WriteLimit(entity, limit, resultCB)
+}
+
+// Scenario 2
+
+// return Failsafe limit for the consumed active (real) power of the
+// Controllable System. This limit becomes activated in "init" state or "failsafe state".
+func (e *LPC) FailsafeConsumptionActivePowerLimit(entity spineapi.EntityRemoteInterface) (float64, error) {
+	return e.FailsafeActivePowerLimit(entity)
+}
+
+// send new Failsafe Consumption Active Power Limit
+//
+// parameters:
+//   - entity: the entity of the e.g. EVSE
+//   - value: the new limit in W
+func (e *LPC) WriteFailsafeConsumptionActivePowerLimit(entity spineapi.EntityRemoteInterface, value float64) (*model.MsgCounterType, error) {
+	return e.WriteFailsafeActivePowerLimit(entity, value)
+}
+
+// Scenario 4
+
+// return nominal maximum active (real) power the Controllable System is
+// able to consume according to the contract (EMS), device label or data sheet.
+func (e *LPC) ConsumptionNominalMax(entity spineapi.EntityRemoteInterface) (float64, error) {
+	return e.NominalMax(entity)
 }

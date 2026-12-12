@@ -1,4 +1,4 @@
-package lpp
+package powerlimit
 
 import (
 	"time"
@@ -10,14 +10,14 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *EgLPPSuite) Test_LoadControlLimit() {
-	data, err := s.sut.ProductionLimit(nil)
+func (s *PowerLimitSuite) Test_Limit() {
+	data, err := s.sut.Limit(nil)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), 0.0, data.Value)
 	assert.Equal(s.T(), false, data.IsChangeable)
 	assert.Equal(s.T(), false, data.IsActive)
 
-	data, err = s.sut.ProductionLimit(s.monitoredEntity)
+	data, err = s.sut.Limit(s.monitoredEntity)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), 0.0, data.Value)
 	assert.Equal(s.T(), false, data.IsChangeable)
@@ -29,7 +29,7 @@ func (s *EgLPPSuite) Test_LoadControlLimit() {
 				LimitId:        util.Ptr(model.LoadControlLimitIdType(0)),
 				LimitCategory:  util.Ptr(model.LoadControlCategoryTypeObligation),
 				LimitType:      util.Ptr(model.LoadControlLimitTypeTypeSignDependentAbsValueLimit),
-				LimitDirection: util.Ptr(model.EnergyDirectionTypeProduce),
+				LimitDirection: util.Ptr(s.direction),
 				ScopeType:      util.Ptr(model.ScopeTypeTypeActivePowerLimit),
 			},
 		},
@@ -39,7 +39,7 @@ func (s *EgLPPSuite) Test_LoadControlLimit() {
 	_, fErr := rFeature.UpdateData(true, model.FunctionTypeLoadControlLimitDescriptionListData, descData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	data, err = s.sut.ProductionLimit(s.monitoredEntity)
+	data, err = s.sut.Limit(s.monitoredEntity)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), 0.0, data.Value)
 	assert.Equal(s.T(), false, data.IsChangeable)
@@ -62,21 +62,21 @@ func (s *EgLPPSuite) Test_LoadControlLimit() {
 	_, fErr = rFeature.UpdateData(true, model.FunctionTypeLoadControlLimitListData, limitData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	data, err = s.sut.ProductionLimit(s.monitoredEntity)
+	data, err = s.sut.Limit(s.monitoredEntity)
 	assert.Nil(s.T(), err)
 	assert.Equal(s.T(), 6000.0, data.Value)
 	assert.Equal(s.T(), true, data.IsChangeable)
 	assert.Equal(s.T(), false, data.IsActive)
 }
 
-func (s *EgLPPSuite) Test_LoadControlLimitWithoutValue() {
+func (s *PowerLimitSuite) Test_LimitWithoutValue() {
 	descData := &model.LoadControlLimitDescriptionListDataType{
 		LoadControlLimitDescriptionData: []model.LoadControlLimitDescriptionDataType{
 			{
 				LimitId:        util.Ptr(model.LoadControlLimitIdType(0)),
 				LimitCategory:  util.Ptr(model.LoadControlCategoryTypeObligation),
 				LimitType:      util.Ptr(model.LoadControlLimitTypeTypeSignDependentAbsValueLimit),
-				LimitDirection: util.Ptr(model.EnergyDirectionTypeProduce),
+				LimitDirection: util.Ptr(s.direction),
 				ScopeType:      util.Ptr(model.ScopeTypeTypeActivePowerLimit),
 			},
 		},
@@ -100,7 +100,7 @@ func (s *EgLPPSuite) Test_LoadControlLimitWithoutValue() {
 	_, fErr = rFeature.UpdateData(true, model.FunctionTypeLoadControlLimitListData, limitData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	data, err := s.sut.ProductionLimit(s.monitoredEntity)
+	data, err := s.sut.Limit(s.monitoredEntity)
 	assert.Nil(s.T(), err)
 	assert.Equal(s.T(), 0.0, data.Value)
 	assert.Equal(s.T(), true, data.IsChangeable)
@@ -112,23 +112,23 @@ func (s *EgLPPSuite) Test_LoadControlLimitWithoutValue() {
 	_, fErr = rFeature.UpdateData(true, model.FunctionTypeLoadControlLimitListData, limitData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	data, err = s.sut.ProductionLimit(s.monitoredEntity)
+	data, err = s.sut.Limit(s.monitoredEntity)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), 0.0, data.Value)
 	assert.Equal(s.T(), false, data.IsChangeable)
 	assert.Equal(s.T(), false, data.IsActive)
 }
 
-func (s *EgLPPSuite) Test_WriteLoadControlLimit() {
+func (s *PowerLimitSuite) Test_WriteLoadControlLimit() {
 	limit := ucapi.LoadLimit{
-		Value:    -6000,
+		Value:    s.sign * 6000,
 		IsActive: true,
 		Duration: 0,
 	}
-	_, err := s.sut.WriteProductionLimit(s.mockRemoteEntity, limit, nil)
+	_, err := s.sut.WriteLimit(s.mockRemoteEntity, limit, nil)
 	assert.NotNil(s.T(), err)
 
-	_, err = s.sut.WriteProductionLimit(s.monitoredEntity, limit, nil)
+	_, err = s.sut.WriteLimit(s.monitoredEntity, limit, nil)
 	assert.NotNil(s.T(), err)
 
 	descData := &model.LoadControlLimitDescriptionListDataType{
@@ -137,7 +137,7 @@ func (s *EgLPPSuite) Test_WriteLoadControlLimit() {
 				LimitId:        util.Ptr(model.LoadControlLimitIdType(0)),
 				LimitCategory:  util.Ptr(model.LoadControlCategoryTypeObligation),
 				LimitType:      util.Ptr(model.LoadControlLimitTypeTypeSignDependentAbsValueLimit),
-				LimitDirection: util.Ptr(model.EnergyDirectionTypeProduce),
+				LimitDirection: util.Ptr(s.direction),
 				ScopeType:      util.Ptr(model.ScopeTypeTypeActivePowerLimit),
 			},
 		},
@@ -147,7 +147,7 @@ func (s *EgLPPSuite) Test_WriteLoadControlLimit() {
 	_, fErr := rFeature.UpdateData(true, model.FunctionTypeLoadControlLimitDescriptionListData, descData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	_, err = s.sut.WriteProductionLimit(s.monitoredEntity, limit, nil)
+	_, err = s.sut.WriteLimit(s.monitoredEntity, limit, nil)
 	assert.NotNil(s.T(), err)
 
 	limitData := &model.LoadControlLimitListDataType{
@@ -164,23 +164,24 @@ func (s *EgLPPSuite) Test_WriteLoadControlLimit() {
 	_, fErr = rFeature.UpdateData(true, model.FunctionTypeLoadControlLimitListData, limitData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	_, err = s.sut.WriteProductionLimit(s.monitoredEntity, limit, nil)
+	_, err = s.sut.WriteLimit(s.monitoredEntity, limit, nil)
 	assert.Nil(s.T(), err)
 
 	limit.Duration = time.Duration(time.Hour * 2)
-	_, err = s.sut.WriteProductionLimit(s.monitoredEntity, limit, func(result model.ResultDataType, msgCounter model.MsgCounterType) {})
+	_, err = s.sut.WriteLimit(s.monitoredEntity, limit, func(result model.ResultDataType, msgCounter model.MsgCounterType) {})
 	assert.Nil(s.T(), err)
-	limit.Value = 6000
-	_, err = s.sut.WriteProductionLimit(s.monitoredEntity, limit, nil)
+
+	limit.Value = -s.sign
+	_, err = s.sut.WriteLimit(s.monitoredEntity, limit, nil)
 	assert.NotNil(s.T(), err)
 }
 
-func (s *EgLPPSuite) Test_FailsafeProductionActivePowerLimit() {
-	data, err := s.sut.FailsafeProductionActivePowerLimit(s.mockRemoteEntity)
+func (s *PowerLimitSuite) Test_FailsafeActivePowerLimit() {
+	data, err := s.sut.FailsafeActivePowerLimit(s.mockRemoteEntity)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), 0.0, data)
 
-	data, err = s.sut.FailsafeProductionActivePowerLimit(s.monitoredEntity)
+	data, err = s.sut.FailsafeActivePowerLimit(s.monitoredEntity)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), 0.0, data)
 
@@ -188,7 +189,7 @@ func (s *EgLPPSuite) Test_FailsafeProductionActivePowerLimit() {
 		DeviceConfigurationKeyValueDescriptionData: []model.DeviceConfigurationKeyValueDescriptionDataType{
 			{
 				KeyId:     util.Ptr(model.DeviceConfigurationKeyIdType(0)),
-				KeyName:   util.Ptr(model.DeviceConfigurationKeyNameTypeFailsafeProductionActivePowerLimit),
+				KeyName:   util.Ptr(s.failsafeLimitKey),
 				ValueType: util.Ptr(model.DeviceConfigurationKeyValueTypeTypeScaledNumber),
 			},
 		},
@@ -198,7 +199,7 @@ func (s *EgLPPSuite) Test_FailsafeProductionActivePowerLimit() {
 	_, fErr := rFeature.UpdateData(true, model.FunctionTypeDeviceConfigurationKeyValueDescriptionListData, descData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	data, err = s.sut.FailsafeProductionActivePowerLimit(s.monitoredEntity)
+	data, err = s.sut.FailsafeActivePowerLimit(s.monitoredEntity)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), 0.0, data)
 
@@ -214,7 +215,7 @@ func (s *EgLPPSuite) Test_FailsafeProductionActivePowerLimit() {
 	_, fErr = rFeature.UpdateData(true, model.FunctionTypeDeviceConfigurationKeyValueListData, keyData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	data, err = s.sut.FailsafeProductionActivePowerLimit(s.monitoredEntity)
+	data, err = s.sut.FailsafeActivePowerLimit(s.monitoredEntity)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), 0.0, data)
 
@@ -232,23 +233,23 @@ func (s *EgLPPSuite) Test_FailsafeProductionActivePowerLimit() {
 	_, fErr = rFeature.UpdateData(true, model.FunctionTypeDeviceConfigurationKeyValueListData, keyData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	data, err = s.sut.FailsafeProductionActivePowerLimit(s.monitoredEntity)
+	data, err = s.sut.FailsafeActivePowerLimit(s.monitoredEntity)
 	assert.Nil(s.T(), err)
 	assert.Equal(s.T(), 4000.0, data)
 }
 
-func (s *EgLPPSuite) Test_WriteFailsafeProductionActivePowerLimit() {
-	_, err := s.sut.WriteFailsafeProductionActivePowerLimit(s.mockRemoteEntity, 6000)
+func (s *PowerLimitSuite) Test_WriteFailsafeActivePowerLimit() {
+	_, err := s.sut.WriteFailsafeActivePowerLimit(s.mockRemoteEntity, 6000)
 	assert.NotNil(s.T(), err)
 
-	_, err = s.sut.WriteFailsafeProductionActivePowerLimit(s.monitoredEntity, 6000)
+	_, err = s.sut.WriteFailsafeActivePowerLimit(s.monitoredEntity, 6000)
 	assert.NotNil(s.T(), err)
 
 	descData := &model.DeviceConfigurationKeyValueDescriptionListDataType{
 		DeviceConfigurationKeyValueDescriptionData: []model.DeviceConfigurationKeyValueDescriptionDataType{
 			{
 				KeyId:   util.Ptr(model.DeviceConfigurationKeyIdType(0)),
-				KeyName: util.Ptr(model.DeviceConfigurationKeyNameTypeFailsafeProductionActivePowerLimit),
+				KeyName: util.Ptr(s.failsafeLimitKey),
 			},
 		},
 	}
@@ -257,7 +258,7 @@ func (s *EgLPPSuite) Test_WriteFailsafeProductionActivePowerLimit() {
 	_, fErr := rFeature.UpdateData(true, model.FunctionTypeDeviceConfigurationKeyValueDescriptionListData, descData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	_, err = s.sut.WriteFailsafeProductionActivePowerLimit(s.monitoredEntity, 6000)
+	_, err = s.sut.WriteFailsafeActivePowerLimit(s.monitoredEntity, 6000)
 	assert.Nil(s.T(), err)
 
 	keyData := &model.DeviceConfigurationKeyValueListDataType{
@@ -272,14 +273,14 @@ func (s *EgLPPSuite) Test_WriteFailsafeProductionActivePowerLimit() {
 	_, fErr = rFeature.UpdateData(true, model.FunctionTypeDeviceConfigurationKeyValueListData, keyData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	_, err = s.sut.WriteFailsafeProductionActivePowerLimit(s.monitoredEntity, 6000)
+	_, err = s.sut.WriteFailsafeActivePowerLimit(s.monitoredEntity, 6000)
 	assert.Nil(s.T(), err)
 
-	_, err = s.sut.WriteFailsafeProductionActivePowerLimit(s.monitoredEntity, -1)
+	_, err = s.sut.WriteFailsafeActivePowerLimit(s.monitoredEntity, -1)
 	assert.NotNil(s.T(), err)
 }
 
-func (s *EgLPPSuite) Test_FailsafeDurationMinimum() {
+func (s *PowerLimitSuite) Test_FailsafeDurationMinimum() {
 	data, err := s.sut.FailsafeDurationMinimum(s.mockRemoteEntity)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), time.Duration(0), data)
@@ -341,7 +342,7 @@ func (s *EgLPPSuite) Test_FailsafeDurationMinimum() {
 	assert.Equal(s.T(), time.Duration(time.Hour*2), data)
 }
 
-func (s *EgLPPSuite) Test_WriteFailsafeDurationMinimum() {
+func (s *PowerLimitSuite) Test_WriteFailsafeDurationMinimum() {
 	_, err := s.sut.WriteFailsafeDurationMinimum(s.mockRemoteEntity, time.Duration(time.Hour*2))
 	assert.NotNil(s.T(), err)
 
@@ -383,7 +384,7 @@ func (s *EgLPPSuite) Test_WriteFailsafeDurationMinimum() {
 	assert.NotNil(s.T(), err)
 }
 
-func (s *EgLPPSuite) Test_Heartbeat() {
+func (s *PowerLimitSuite) Test_Heartbeat() {
 	remoteDiagServer := s.monitoredEntity.FeatureOfTypeAndRole(model.FeatureTypeTypeDeviceDiagnosis, model.RoleTypeServer)
 	assert.NotNil(s.T(), remoteDiagServer)
 
@@ -418,12 +419,12 @@ func (s *EgLPPSuite) Test_Heartbeat() {
 	s.sut.StartHeartbeat()
 }
 
-func (s *EgLPPSuite) Test_PowerProductionNominalMax() {
-	data, err := s.sut.ProductionNominalMax(s.mockRemoteEntity)
+func (s *PowerLimitSuite) Test_NominalMax() {
+	data, err := s.sut.NominalMax(s.mockRemoteEntity)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), 0.0, data)
 
-	data, err = s.sut.ProductionNominalMax(s.monitoredEntity)
+	data, err = s.sut.NominalMax(s.monitoredEntity)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), 0.0, data)
 
@@ -433,7 +434,7 @@ func (s *EgLPPSuite) Test_PowerProductionNominalMax() {
 				ElectricalConnectionId: util.Ptr(model.ElectricalConnectionIdType(0)),
 				CharacteristicId:       util.Ptr(model.ElectricalConnectionCharacteristicIdType(0)),
 				CharacteristicContext:  util.Ptr(model.ElectricalConnectionCharacteristicContextTypeEntity),
-				CharacteristicType:     util.Ptr(model.ElectricalConnectionCharacteristicTypeTypeContractualProductionNominalMax),
+				CharacteristicType:     util.Ptr(s.contractualNominalMax),
 				Value:                  model.NewScaledNumberType(8000),
 			},
 		},
@@ -443,7 +444,7 @@ func (s *EgLPPSuite) Test_PowerProductionNominalMax() {
 	_, fErr := rFeature.UpdateData(true, model.FunctionTypeElectricalConnectionCharacteristicListData, charData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	data, err = s.sut.ProductionNominalMax(s.monitoredEntity)
+	data, err = s.sut.NominalMax(s.monitoredEntity)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), 0.0, data)
 
@@ -453,7 +454,7 @@ func (s *EgLPPSuite) Test_PowerProductionNominalMax() {
 				ElectricalConnectionId: util.Ptr(model.ElectricalConnectionIdType(0)),
 				CharacteristicId:       util.Ptr(model.ElectricalConnectionCharacteristicIdType(0)),
 				CharacteristicContext:  util.Ptr(model.ElectricalConnectionCharacteristicContextTypeEntity),
-				CharacteristicType:     util.Ptr(model.ElectricalConnectionCharacteristicTypeTypePowerProductionNominalMax),
+				CharacteristicType:     util.Ptr(s.nominalMax),
 				Value:                  model.NewScaledNumberType(8000),
 			},
 		},
@@ -463,7 +464,7 @@ func (s *EgLPPSuite) Test_PowerProductionNominalMax() {
 	_, fErr = rFeature.UpdateData(true, model.FunctionTypeElectricalConnectionCharacteristicListData, charData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	data, err = s.sut.ProductionNominalMax(s.monitoredEntity)
+	data, err = s.sut.NominalMax(s.monitoredEntity)
 	assert.Nil(s.T(), err)
 	assert.Equal(s.T(), 8000.0, data)
 }
