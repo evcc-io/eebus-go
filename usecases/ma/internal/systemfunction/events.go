@@ -15,7 +15,7 @@ func (e *SystemFunction) HandleEvent(payload spineapi.EventPayload) {
 	}
 
 	if internal.IsEntityAdded(payload) {
-		e.hvacRoomConnected(payload.Entity)
+		e.entityConnected(payload.Entity)
 		return
 	}
 
@@ -37,11 +37,16 @@ func (e *SystemFunction) HandleEvent(payload spineapi.EventPayload) {
 
 	case *model.HvacSystemFunctionListDataType:
 		e.hvacSystemFunctionDataUpdate(payload)
+
+	default:
+		if e.ext.DataUpdate != nil {
+			e.ext.DataUpdate(payload)
+		}
 	}
 }
 
-// process required steps when an HVAC room device entity is connected
-func (e *SystemFunction) hvacRoomConnected(entity spineapi.EntityRemoteInterface) {
+// process required steps when a remote device entity is connected
+func (e *SystemFunction) entityConnected(entity spineapi.EntityRemoteInterface) {
 	if hvac, err := client.NewHvac(e.LocalEntity, entity); err == nil {
 		if !hvac.HasSubscription() {
 			if _, err := hvac.Subscribe(); err != nil {
@@ -55,6 +60,10 @@ func (e *SystemFunction) hvacRoomConnected(entity spineapi.EntityRemoteInterface
 
 		if _, err := hvac.RequestHvacOperationModeDescriptions(nil, nil); err != nil {
 			logging.Log().Error(err)
+		}
+
+		if e.ext.Connected != nil {
+			e.ext.Connected(hvac)
 		}
 	}
 }
@@ -70,13 +79,17 @@ func (e *SystemFunction) hvacSystemFunctionDescriptionDataUpdate(entity spineapi
 		if _, err := hvac.RequestHvacSystemFunctions(nil, nil); err != nil {
 			logging.Log().Error(err)
 		}
+
+		if e.ext.DescriptionDataUpdate != nil {
+			e.ext.DescriptionDataUpdate(hvac)
+		}
 	}
 }
 
 // the HVAC system function data of a device was updated
 func (e *SystemFunction) hvacSystemFunctionDataUpdate(payload spineapi.EventPayload) {
 	if hvac, err := client.NewHvac(e.LocalEntity, payload.Entity); err == nil {
-		systemFunctionId, err := e.systemFunctionId(payload.Entity)
+		systemFunctionId, err := e.SystemFunctionId(payload.Entity)
 		if err != nil {
 			return
 		}

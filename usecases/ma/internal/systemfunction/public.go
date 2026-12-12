@@ -23,7 +23,7 @@ func (e *SystemFunction) OperationModes(entity spineapi.EntityRemoteInterface) (
 		return nil, err
 	}
 
-	systemFunctionId, err := e.systemFunctionId(entity)
+	systemFunctionId, err := e.SystemFunctionId(entity)
 	if err != nil {
 		return nil, err
 	}
@@ -67,7 +67,7 @@ func (e *SystemFunction) CurrentOperationMode(entity spineapi.EntityRemoteInterf
 		return "", err
 	}
 
-	systemFunctionId, err := e.systemFunctionId(entity)
+	systemFunctionId, err := e.SystemFunctionId(entity)
 	if err != nil {
 		return "", err
 	}
@@ -85,8 +85,8 @@ func (e *SystemFunction) CurrentOperationMode(entity spineapi.EntityRemoteInterf
 	return ucapi.HvacOperationModeType(*description.OperationModeType), nil
 }
 
-// return the id of the system function of the HVAC room
-func (e *SystemFunction) systemFunctionId(entity spineapi.EntityRemoteInterface) (model.HvacSystemFunctionIdType, error) {
+// return the id of the system function of the remote entity
+func (e *SystemFunction) SystemFunctionId(entity spineapi.EntityRemoteInterface) (model.HvacSystemFunctionIdType, error) {
 	hvac, err := client.NewHvac(e.LocalEntity, entity)
 	if err != nil {
 		return 0, err
