@@ -13,13 +13,13 @@ func (s *SystemFunctionSuite) Test_OperationModes() {
 	assert.NotNil(s.T(), err)
 	assert.Nil(s.T(), data)
 
-	data, err = s.sut.OperationModes(s.hvacRoomEntity)
+	data, err = s.sut.OperationModes(s.remoteEntity)
 	assert.NotNil(s.T(), err)
 	assert.Nil(s.T(), data)
 
 	s.addHvacData(util.Ptr(true))
 
-	data, err = s.sut.OperationModes(s.hvacRoomEntity)
+	data, err = s.sut.OperationModes(s.remoteEntity)
 	assert.Nil(s.T(), err)
 	assert.Equal(s.T(), 3, len(data))
 	assert.Equal(s.T(), ucapi.HvacOperationModeTypeAuto, data[0])
@@ -30,13 +30,13 @@ func (s *SystemFunctionSuite) Test_CurrentOperationMode() {
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), ucapi.HvacOperationModeType(""), data)
 
-	data, err = s.sut.CurrentOperationMode(s.hvacRoomEntity)
+	data, err = s.sut.CurrentOperationMode(s.remoteEntity)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), ucapi.HvacOperationModeType(""), data)
 
 	s.addHvacData(util.Ptr(true))
 
-	data, err = s.sut.CurrentOperationMode(s.hvacRoomEntity)
+	data, err = s.sut.CurrentOperationMode(s.remoteEntity)
 	assert.Nil(s.T(), err)
 	assert.Equal(s.T(), ucapi.HvacOperationModeTypeEco, data)
 }
@@ -45,23 +45,23 @@ func (s *SystemFunctionSuite) Test_WriteOperationMode() {
 	_, err := s.sut.WriteOperationMode(s.mockRemoteEntity, ucapi.HvacOperationModeTypeOn, nil)
 	assert.NotNil(s.T(), err)
 
-	_, err = s.sut.WriteOperationMode(s.hvacRoomEntity, ucapi.HvacOperationModeTypeOn, nil)
+	_, err = s.sut.WriteOperationMode(s.remoteEntity, ucapi.HvacOperationModeTypeOn, nil)
 	assert.NotNil(s.T(), err)
 
 	s.addHvacData(util.Ptr(true))
 
-	_, err = s.sut.WriteOperationMode(s.hvacRoomEntity, ucapi.HvacOperationModeTypeOn, nil)
+	_, err = s.sut.WriteOperationMode(s.remoteEntity, ucapi.HvacOperationModeTypeOn, nil)
 	assert.Nil(s.T(), err)
 
 	// an unsupported mode cannot be written
-	_, err = s.sut.WriteOperationMode(s.hvacRoomEntity, ucapi.HvacOperationModeType("invalid"), nil)
+	_, err = s.sut.WriteOperationMode(s.remoteEntity, ucapi.HvacOperationModeType("invalid"), nil)
 	assert.NotNil(s.T(), err)
 }
 
 func (s *SystemFunctionSuite) Test_WriteOperationMode_NotChangeable() {
 	s.addHvacData(util.Ptr(false))
 
-	_, err := s.sut.WriteOperationMode(s.hvacRoomEntity, ucapi.HvacOperationModeTypeOn, nil)
+	_, err := s.sut.WriteOperationMode(s.remoteEntity, ucapi.HvacOperationModeTypeOn, nil)
 	assert.ErrorIs(s.T(), err, api.ErrNotSupported)
 }
 
@@ -69,7 +69,7 @@ func (s *SystemFunctionSuite) Test_WriteOperationMode_ChangeabilityOmitted() {
 	// an absent changeability flag forbids the write
 	s.addHvacData(nil)
 
-	_, err := s.sut.WriteOperationMode(s.hvacRoomEntity, ucapi.HvacOperationModeTypeOn, nil)
+	_, err := s.sut.WriteOperationMode(s.remoteEntity, ucapi.HvacOperationModeTypeOn, nil)
 	assert.ErrorIs(s.T(), err, api.ErrNotSupported)
 }
 
@@ -77,7 +77,7 @@ func (s *SystemFunctionSuite) Test_WriteOperationMode_UnrelatedMode() {
 	s.addHvacData(util.Ptr(true))
 
 	// add a mode that exists globally but is not related to the system function
-	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.hvacRoomEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
+	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.remoteEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
 	modeData := &model.HvacOperationModeDescriptionListDataType{
 		HvacOperationModeDescriptionData: []model.HvacOperationModeDescriptionDataType{
 			{
@@ -102,7 +102,7 @@ func (s *SystemFunctionSuite) Test_WriteOperationMode_UnrelatedMode() {
 	assert.Nil(s.T(), fErr)
 
 	// the relation only lists modes 1, 2, 3, so the unrelated mode must not be written
-	_, err := s.sut.WriteOperationMode(s.hvacRoomEntity, ucapi.HvacOperationModeTypeOff, nil)
+	_, err := s.sut.WriteOperationMode(s.remoteEntity, ucapi.HvacOperationModeTypeOff, nil)
 	assert.NotNil(s.T(), err)
 }
 
@@ -110,7 +110,7 @@ func (s *SystemFunctionSuite) Test_WriteOperationMode_AmbiguousSystemFunction() 
 	s.addHvacData(util.Ptr(true))
 
 	// two matching system functions make the id ambiguous, so the write must fail
-	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.hvacRoomEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
+	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.remoteEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
 	descData := &model.HvacSystemFunctionDescriptionListDataType{
 		HvacSystemFunctionDescriptionData: []model.HvacSystemFunctionDescriptionDataType{
 			{
@@ -126,7 +126,7 @@ func (s *SystemFunctionSuite) Test_WriteOperationMode_AmbiguousSystemFunction() 
 	_, fErr := rFeature.UpdateData(true, model.FunctionTypeHvacSystemFunctionDescriptionListData, descData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	_, err := s.sut.WriteOperationMode(s.hvacRoomEntity, ucapi.HvacOperationModeTypeOn, nil)
+	_, err := s.sut.WriteOperationMode(s.remoteEntity, ucapi.HvacOperationModeTypeOn, nil)
 	assert.NotNil(s.T(), err)
 }
 
@@ -134,7 +134,7 @@ func (s *SystemFunctionSuite) Test_WriteOperationMode_WriteNotAdvertised() {
 	s.addHvacData(util.Ptr(true))
 
 	// re-advertise the system-function list as read-only
-	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.hvacRoomEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
+	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.remoteEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
 	rFeature.SetOperations([]model.FunctionPropertyType{
 		{
 			Function:           util.Ptr(model.FunctionTypeHvacSystemFunctionListData),
@@ -143,14 +143,14 @@ func (s *SystemFunctionSuite) Test_WriteOperationMode_WriteNotAdvertised() {
 	})
 
 	// the write must be rejected when the remote does not advertise Write()
-	_, err := s.sut.WriteOperationMode(s.hvacRoomEntity, ucapi.HvacOperationModeTypeOn, nil)
+	_, err := s.sut.WriteOperationMode(s.remoteEntity, ucapi.HvacOperationModeTypeOn, nil)
 	assert.ErrorIs(s.T(), err, api.ErrOperationOnFunctionNotSupported)
 }
 
 // helpers
 
 func (s *SystemFunctionSuite) addHvacData(isChangeable *bool) {
-	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.hvacRoomEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
+	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.remoteEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
 
 	descData := &model.HvacSystemFunctionDescriptionListDataType{
 		HvacSystemFunctionDescriptionData: []model.HvacSystemFunctionDescriptionDataType{

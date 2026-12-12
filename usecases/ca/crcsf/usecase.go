@@ -29,6 +29,7 @@ func NewCRCSF(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEvent
 			model.HvacSystemFunctionTypeTypeCooling,
 			UseCaseSupportUpdate,
 			DataUpdateOperationMode,
+			nil,
 		),
 	}
 }

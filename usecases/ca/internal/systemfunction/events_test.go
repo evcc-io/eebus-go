@@ -13,7 +13,7 @@ func (s *SystemFunctionSuite) Test_Events() {
 	}
 	s.sut.HandleEvent(payload)
 
-	payload.Entity = s.hvacRoomEntity
+	payload.Entity = s.remoteEntity
 	s.sut.HandleEvent(payload)
 
 	payload.EventType = spineapi.EventTypeEntityChange
@@ -40,7 +40,7 @@ func (s *SystemFunctionSuite) Test_Events() {
 }
 
 func (s *SystemFunctionSuite) Test_Failures() {
-	s.sut.hvacRoomConnected(s.mockRemoteEntity)
+	s.sut.entityConnected(s.mockRemoteEntity)
 
 	s.sut.hvacSystemFunctionDescriptionDataUpdate(s.mockRemoteEntity)
 }
@@ -48,7 +48,7 @@ func (s *SystemFunctionSuite) Test_Failures() {
 func (s *SystemFunctionSuite) Test_hvacSystemFunctionDataUpdate() {
 	payload := spineapi.EventPayload{
 		Ski:    remoteSki,
-		Entity: s.hvacRoomEntity,
+		Entity: s.remoteEntity,
 	}
 	s.sut.hvacSystemFunctionDataUpdate(payload)
 	assert.False(s.T(), s.eventCalled)
