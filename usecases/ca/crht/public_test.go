@@ -233,6 +233,7 @@ func (s *CaCRHTSuite) Test_Setpoints_SharedSetpoint() {
 	data, err := s.sut.Setpoints(s.hvacRoomEntity)
 	assert.Nil(s.T(), err)
 	assert.Equal(s.T(), 1, len(data))
+	assert.Equal(s.T(), []ucapi.HvacOperationModeType{ucapi.HvacOperationModeTypeEco, ucapi.HvacOperationModeTypeOn}, data[0].OperationModes)
 }
 
 func (s *CaCRHTSuite) Test_WriteSetpointForId_AutoOnly() {
