@@ -1,4 +1,4 @@
-package systemfunction
+package hvacsystemfunction
 
 import (
 	"github.com/evcc-io/eebus-go/features/client"
@@ -54,7 +54,7 @@ func (e *SystemFunction) entityConnected(entity spineapi.EntityRemoteInterface) 
 			}
 		}
 
-		if !hvac.HasBinding() {
+		if e.bind && !hvac.HasBinding() {
 			if _, err := hvac.Bind(); err != nil {
 				logging.Log().Error(err)
 			}

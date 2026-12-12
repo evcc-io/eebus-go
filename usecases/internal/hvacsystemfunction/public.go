@@ -1,4 +1,4 @@
-package systemfunction
+package hvacsystemfunction
 
 import (
 	"github.com/evcc-io/eebus-go/api"
@@ -11,7 +11,7 @@ import (
 
 // Scenario 1
 
-// return the operation modes the HVAC room supports for the system function,
+// return the operation modes supported by the remote entity,
 // returns ErrDataNotAvailable if no such data is (yet) available
 func (e *SystemFunction) OperationModes(entity spineapi.EntityRemoteInterface) ([]ucapi.HvacOperationModeType, error) {
 	if !e.IsCompatibleEntityType(entity) {
@@ -55,7 +55,7 @@ func (e *SystemFunction) OperationModes(entity spineapi.EntityRemoteInterface) (
 	return modes, nil
 }
 
-// return the current operation mode of the HVAC room system function,
+// return the current operation mode of the remote entity,
 // returns ErrDataNotAvailable if no such data is (yet) available
 func (e *SystemFunction) CurrentOperationMode(entity spineapi.EntityRemoteInterface) (ucapi.HvacOperationModeType, error) {
 	if !e.IsCompatibleEntityType(entity) {
@@ -85,7 +85,8 @@ func (e *SystemFunction) CurrentOperationMode(entity spineapi.EntityRemoteInterf
 	return ucapi.HvacOperationModeType(*description.OperationModeType), nil
 }
 
-// return the id of the system function of the remote entity
+// return the id of the system function of the remote entity,
+// returns ErrDataNotAvailable unless exactly one matching system function exists
 func (e *SystemFunction) SystemFunctionId(entity spineapi.EntityRemoteInterface) (model.HvacSystemFunctionIdType, error) {
 	hvac, err := client.NewHvac(e.LocalEntity, entity)
 	if err != nil {
@@ -96,7 +97,7 @@ func (e *SystemFunction) SystemFunctionId(entity spineapi.EntityRemoteInterface)
 		SystemFunctionType: util.Ptr(e.systemFunction),
 	}
 	descriptions, err := hvac.GetHvacSystemFunctionDescriptionsForFilter(descFilter)
-	// match the configuration use case: an ambiguous result is no data
+	// fail closed on an ambiguous result so the wrong system function is never controlled
 	if err != nil || len(descriptions) != 1 || descriptions[0].SystemFunctionId == nil {
 		return 0, api.ErrDataNotAvailable
 	}

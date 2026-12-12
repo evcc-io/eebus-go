@@ -1,4 +1,4 @@
-package systemfunction
+package hvacsystemfunction
 
 import (
 	spineapi "github.com/evcc-io/spine-go/api"
