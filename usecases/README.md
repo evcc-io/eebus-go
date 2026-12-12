@@ -12,6 +12,7 @@ Actors:
   - `evcem`: EV Charging Electricity Measurement
   - `evsecc`: EVSE Commissioning and Configuration
   - `evsoc`: EV State Of Charge
+  - `itpcm`: Incentive Table based Power Consumption Management
   - `opev`: Overload Protection by EV Charging Current Curtailment
   - `oscev`: Optimization of Self-Consumption During EV Charging
   - `vabd`: Visualization of Aggregated Battery Data
