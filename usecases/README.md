@@ -44,3 +44,8 @@ Actors:
 
   Use Cases:
   - `mpc`: Monitoring of Power Consumption
+
+- `va`: Visualization Appliance
+
+  Use Cases:
+  - `nid`: Node Identification
