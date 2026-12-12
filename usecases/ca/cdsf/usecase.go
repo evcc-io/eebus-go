@@ -50,8 +50,8 @@ func NewCDSF(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventC
 					ServerFeatures: []model.FeatureTypeType{model.FeatureTypeTypeHvac},
 				},
 			},
-			Connected:             uc.dhwCircuitConnected,
-			DescriptionDataUpdate: uc.hvacSystemFunctionDescriptionDataUpdate,
+			Connected:             uc.requestOverrunDescriptions,
+			DescriptionDataUpdate: uc.requestOverruns,
 			DataUpdate:            uc.hvacOverrunDataUpdate,
 		},
 	)
