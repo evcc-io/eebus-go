@@ -1,15 +1,15 @@
-package crct
+package roomtemperature
 
 import (
 	"github.com/evcc-io/spine-go/model"
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *CaCRCTSuite) Test_UpdateUseCaseAvailability() {
+func (s *RoomTemperatureSuite) Test_UpdateUseCaseAvailability() {
 	s.sut.UpdateUseCaseAvailability(true)
 }
 
-func (s *CaCRCTSuite) Test_AddFeatures_GenericClient() {
+func (s *RoomTemperatureSuite) Test_AddFeatures_GenericClient() {
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
 	assert.NotNil(s.T(), localEntity.FeatureOfTypeAndRole(model.FeatureTypeTypeGeneric, model.RoleTypeClient))
 

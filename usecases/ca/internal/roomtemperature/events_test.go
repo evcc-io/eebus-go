@@ -1,4 +1,4 @@
-package crct
+package roomtemperature
 
 import (
 	"strings"
@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *CaCRCTSuite) Test_Events() {
+func (s *RoomTemperatureSuite) Test_Events() {
 	payload := spineapi.EventPayload{
 		Entity: s.mockRemoteEntity,
 	}
@@ -47,7 +47,7 @@ func (s *CaCRCTSuite) Test_Events() {
 	s.sut.HandleEvent(payload)
 }
 
-func (s *CaCRCTSuite) Test_hvacRoomConnected_BindsSetpoint() {
+func (s *RoomTemperatureSuite) Test_hvacRoomConnected_BindsSetpoint() {
 	s.sut.hvacRoomConnected(s.hvacRoomEntity)
 
 	var bindings int
@@ -59,7 +59,7 @@ func (s *CaCRCTSuite) Test_hvacRoomConnected_BindsSetpoint() {
 	assert.Equal(s.T(), 1, bindings)
 }
 
-func (s *CaCRCTSuite) Test_Failures() {
+func (s *RoomTemperatureSuite) Test_Failures() {
 	s.sut.hvacRoomConnected(s.mockRemoteEntity)
 
 	s.sut.hvacSystemFunctionDescriptionDataUpdate(s.mockRemoteEntity)
@@ -67,7 +67,7 @@ func (s *CaCRCTSuite) Test_Failures() {
 	s.sut.setpointDescriptionDataUpdate(s.mockRemoteEntity)
 }
 
-func (s *CaCRCTSuite) Test_setpointDataUpdate() {
+func (s *RoomTemperatureSuite) Test_setpointDataUpdate() {
 	payload := spineapi.EventPayload{
 		Ski:    remoteSki,
 		Entity: s.hvacRoomEntity,
@@ -102,7 +102,7 @@ func (s *CaCRCTSuite) Test_setpointDataUpdate() {
 	assert.True(s.T(), s.eventCalled)
 }
 
-func (s *CaCRCTSuite) Test_setpointConstraintsDataUpdate() {
+func (s *RoomTemperatureSuite) Test_setpointConstraintsDataUpdate() {
 	payload := spineapi.EventPayload{
 		Ski:    remoteSki,
 		Entity: s.hvacRoomEntity,
@@ -136,7 +136,7 @@ func (s *CaCRCTSuite) Test_setpointConstraintsDataUpdate() {
 	assert.True(s.T(), s.eventCalled)
 }
 
-func (s *CaCRCTSuite) Test_setpointRelationDataUpdate() {
+func (s *RoomTemperatureSuite) Test_setpointRelationDataUpdate() {
 	payload := spineapi.EventPayload{
 		Ski:        remoteSki,
 		Entity:     s.hvacRoomEntity,

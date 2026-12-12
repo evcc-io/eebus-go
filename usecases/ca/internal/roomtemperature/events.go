@@ -1,4 +1,4 @@
-package crct
+package roomtemperature
 
 import (
 	"slices"
@@ -12,7 +12,7 @@ import (
 )
 
 // handle SPINE events
-func (e *CRCT) HandleEvent(payload spineapi.EventPayload) {
+func (e *RoomTemperature) HandleEvent(payload spineapi.EventPayload) {
 	if !e.IsCompatibleEntityType(payload.Entity) {
 		return
 	}
@@ -32,9 +32,9 @@ func (e *CRCT) HandleEvent(payload spineapi.EventPayload) {
 		e.hvacSystemFunctionDescriptionDataUpdate(payload.Entity)
 
 	case *model.HvacSystemFunctionSetpointRelationListDataType:
-		// the relations select the cooling setpoints, so they may arrive after the setpoint data
+		// the relations select the setpoints, so they may arrive after the setpoint data
 		if e.EventCB != nil {
-			e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateSetpoints)
+			e.EventCB(payload.Ski, payload.Device, payload.Entity, e.setpointsEvent)
 		}
 
 	case *model.SetpointDescriptionListDataType:
@@ -49,7 +49,7 @@ func (e *CRCT) HandleEvent(payload spineapi.EventPayload) {
 }
 
 // process required steps when an HVAC room device entity is connected
-func (e *CRCT) hvacRoomConnected(entity spineapi.EntityRemoteInterface) {
+func (e *RoomTemperature) hvacRoomConnected(entity spineapi.EntityRemoteInterface) {
 	if hvac, err := client.NewHvac(e.LocalEntity, entity); err == nil {
 		if !hvac.HasSubscription() {
 			if _, err := hvac.Subscribe(); err != nil {
@@ -89,7 +89,7 @@ func (e *CRCT) hvacRoomConnected(entity spineapi.EntityRemoteInterface) {
 }
 
 // the HVAC system function description data of a device was updated
-func (e *CRCT) hvacSystemFunctionDescriptionDataUpdate(entity spineapi.EntityRemoteInterface) {
+func (e *RoomTemperature) hvacSystemFunctionDescriptionDataUpdate(entity spineapi.EntityRemoteInterface) {
 	if hvac, err := client.NewHvac(e.LocalEntity, entity); err == nil {
 		// system function descriptions received, now get the setpoint relations
 		if _, err := hvac.RequestHvacSystemFunctionSetpointRelations(nil, nil); err != nil {
@@ -99,7 +99,7 @@ func (e *CRCT) hvacSystemFunctionDescriptionDataUpdate(entity spineapi.EntityRem
 }
 
 // the setpoint description data of a device was updated
-func (e *CRCT) setpointDescriptionDataUpdate(entity spineapi.EntityRemoteInterface) {
+func (e *RoomTemperature) setpointDescriptionDataUpdate(entity spineapi.EntityRemoteInterface) {
 	if setpoint, err := client.NewSetpoint(e.LocalEntity, entity); err == nil {
 		// setpoint descriptions received, now get the constraints and data
 		if _, err := setpoint.RequestSetpointConstraints(nil, nil); err != nil {
@@ -113,7 +113,7 @@ func (e *CRCT) setpointDescriptionDataUpdate(entity spineapi.EntityRemoteInterfa
 }
 
 // the setpoint data of a device was updated
-func (e *CRCT) setpointDataUpdate(payload spineapi.EventPayload) {
+func (e *RoomTemperature) setpointDataUpdate(payload spineapi.EventPayload) {
 	if setpoint, err := client.NewSetpoint(e.LocalEntity, payload.Entity); err == nil {
 		ids, err := e.setpointIds(payload.Entity)
 		if err != nil {
@@ -123,7 +123,7 @@ func (e *CRCT) setpointDataUpdate(payload spineapi.EventPayload) {
 		for _, id := range ids {
 			filter := model.SetpointDataType{SetpointId: &id}
 			if setpoint.CheckEventPayloadDataForFilter(payload.Data, filter) && e.EventCB != nil {
-				e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateSetpoints)
+				e.EventCB(payload.Ski, payload.Device, payload.Entity, e.setpointsEvent)
 				return
 			}
 		}
@@ -131,7 +131,7 @@ func (e *CRCT) setpointDataUpdate(payload spineapi.EventPayload) {
 }
 
 // the setpoint constraints data of a device was updated
-func (e *CRCT) setpointConstraintsDataUpdate(payload spineapi.EventPayload) {
+func (e *RoomTemperature) setpointConstraintsDataUpdate(payload spineapi.EventPayload) {
 	data, ok := payload.Data.(*model.SetpointConstraintsListDataType)
 	if !ok || e.EventCB == nil {
 		return
@@ -145,6 +145,6 @@ func (e *CRCT) setpointConstraintsDataUpdate(payload spineapi.EventPayload) {
 	if slices.ContainsFunc(data.SetpointConstraintsData, func(c model.SetpointConstraintsDataType) bool {
 		return c.SetpointId != nil && slices.Contains(ids, *c.SetpointId)
 	}) {
-		e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateSetpointConstraints)
+		e.EventCB(payload.Ski, payload.Device, payload.Entity, e.constraintsEvent)
 	}
 }
