@@ -48,26 +48,12 @@ func NewLPP(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCa
 	}
 }
 
-// Scenario 1
-
-// return the current loadcontrol limit data
-//
-// parameters:
-//   - entity: the entity of the e.g. EVSE
-//
-// possible errors:
-//   - ErrDataNotAvailable if no such limit is (yet) available
-//   - and others
+// ProductionLimit forwards to the shared powerlimit implementation
 func (e *LPP) ProductionLimit(entity spineapi.EntityRemoteInterface) (ucapi.LoadLimit, error) {
 	return e.Limit(entity)
 }
 
-// send new LoadControlLimits
-//
-// parameters:
-//   - entity: the entity of the e.g. EVSE
-//   - limit: load limit data, Value in W has to be <= 0 (passive sign convention)
-//   - resultCB: callback function for handling the result response
+// WriteProductionLimit forwards to the shared powerlimit implementation
 func (e *LPP) WriteProductionLimit(
 	entity spineapi.EntityRemoteInterface,
 	limit ucapi.LoadLimit,
@@ -76,27 +62,17 @@ func (e *LPP) WriteProductionLimit(
 	return e.WriteLimit(entity, limit, resultCB)
 }
 
-// Scenario 2
-
-// return Failsafe limit for the produced active (real) power of the
-// Controllable System. This limit becomes activated in "init" state or "failsafe state".
+// FailsafeProductionActivePowerLimit forwards to the shared powerlimit implementation
 func (e *LPP) FailsafeProductionActivePowerLimit(entity spineapi.EntityRemoteInterface) (float64, error) {
 	return e.FailsafeActivePowerLimit(entity)
 }
 
-// send new Failsafe Production Active Power Limit
-//
-// parameters:
-//   - entity: the entity of the e.g. EVSE
-//   - value: the new limit in W
+// WriteFailsafeProductionActivePowerLimit forwards to the shared powerlimit implementation
 func (e *LPP) WriteFailsafeProductionActivePowerLimit(entity spineapi.EntityRemoteInterface, value float64) (*model.MsgCounterType, error) {
 	return e.WriteFailsafeActivePowerLimit(entity, value)
 }
 
-// Scenario 4
-
-// return nominal maximum active (real) power the Controllable System is
-// able to produce according to the contract (EMS), device label or data sheet.
+// ProductionNominalMax forwards to the shared powerlimit implementation
 func (e *LPP) ProductionNominalMax(entity spineapi.EntityRemoteInterface) (float64, error) {
 	return e.NominalMax(entity)
 }

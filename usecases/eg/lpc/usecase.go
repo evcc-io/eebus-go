@@ -51,26 +51,12 @@ func NewLPC(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCa
 	}
 }
 
-// Scenario 1
-
-// return the current loadcontrol limit data
-//
-// parameters:
-//   - entity: the entity of the e.g. EVSE
-//
-// possible errors:
-//   - ErrDataNotAvailable if no such limit is (yet) available
-//   - and others
+// ConsumptionLimit forwards to the shared powerlimit implementation
 func (e *LPC) ConsumptionLimit(entity spineapi.EntityRemoteInterface) (ucapi.LoadLimit, error) {
 	return e.Limit(entity)
 }
 
-// send new LoadControlLimits
-//
-// parameters:
-//   - entity: the entity of the e.g. EVSE
-//   - limit: load limit data
-//   - resultCB: callback function for handling the result response
+// WriteConsumptionLimit forwards to the shared powerlimit implementation
 func (e *LPC) WriteConsumptionLimit(
 	entity spineapi.EntityRemoteInterface,
 	limit ucapi.LoadLimit,
@@ -79,27 +65,17 @@ func (e *LPC) WriteConsumptionLimit(
 	return e.WriteLimit(entity, limit, resultCB)
 }
 
-// Scenario 2
-
-// return Failsafe limit for the consumed active (real) power of the
-// Controllable System. This limit becomes activated in "init" state or "failsafe state".
+// FailsafeConsumptionActivePowerLimit forwards to the shared powerlimit implementation
 func (e *LPC) FailsafeConsumptionActivePowerLimit(entity spineapi.EntityRemoteInterface) (float64, error) {
 	return e.FailsafeActivePowerLimit(entity)
 }
 
-// send new Failsafe Consumption Active Power Limit
-//
-// parameters:
-//   - entity: the entity of the e.g. EVSE
-//   - value: the new limit in W
+// WriteFailsafeConsumptionActivePowerLimit forwards to the shared powerlimit implementation
 func (e *LPC) WriteFailsafeConsumptionActivePowerLimit(entity spineapi.EntityRemoteInterface, value float64) (*model.MsgCounterType, error) {
 	return e.WriteFailsafeActivePowerLimit(entity, value)
 }
 
-// Scenario 4
-
-// return nominal maximum active (real) power the Controllable System is
-// able to consume according to the contract (EMS), device label or data sheet.
+// ConsumptionNominalMax forwards to the shared powerlimit implementation
 func (e *LPC) ConsumptionNominalMax(entity spineapi.EntityRemoteInterface) (float64, error) {
 	return e.NominalMax(entity)
 }
