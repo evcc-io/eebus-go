@@ -1,4 +1,4 @@
-package lpc
+package powerlimit
 
 import (
 	"fmt"
@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *CsLPCSuite) Test_Events() {
+func (s *PowerLimitSuite) Test_Events() {
 	payload := spineapi.EventPayload{
 		Entity:    s.mockRemoteEntity,
 		EventType: spineapi.EventTypeSubscriptionChange,
@@ -71,7 +71,7 @@ func (s *CsLPCSuite) Test_Events() {
 	s.sut.HandleEvent(payload)
 }
 
-func (s *CsLPCSuite) Test_deviceConnected() {
+func (s *PowerLimitSuite) Test_deviceConnected() {
 	payload := spineapi.EventPayload{
 		Entity: s.mockRemoteEntity,
 	}
@@ -90,7 +90,7 @@ func (s *CsLPCSuite) Test_deviceConnected() {
 }
 
 // the heartbeat source is kept until its device disconnects
-func (s *CsLPCSuite) Test_heartbeatSource() {
+func (s *PowerLimitSuite) Test_heartbeatSource() {
 	payload := spineapi.EventPayload{
 		Ski:    remoteSki,
 		Device: s.remoteDevice,
@@ -112,7 +112,7 @@ func (s *CsLPCSuite) Test_heartbeatSource() {
 	assert.Nil(s.T(), s.sut.heartbeatEntity)
 }
 
-func (s *CsLPCSuite) Test_deviceConnected_ConcurrentHeartbeatRead() {
+func (s *PowerLimitSuite) Test_deviceConnected_ConcurrentHeartbeatRead() {
 	payload := spineapi.EventPayload{
 		Device: s.remoteDevice,
 		Entity: s.monitoredEntity,
@@ -130,7 +130,7 @@ func (s *CsLPCSuite) Test_deviceConnected_ConcurrentHeartbeatRead() {
 }
 
 // TC_SPINE_RTS_003: subscribe only to the DeviceDiagnosis server of the binding entity
-func (s *CsLPCSuite) Test_multipleDeviceDiagServer() {
+func (s *PowerLimitSuite) Test_multipleDeviceDiagServer() {
 	// multiple entities each with DeviceDiagnosis server
 
 	payload := spineapi.EventPayload{
@@ -265,7 +265,7 @@ func (s *CsLPCSuite) Test_multipleDeviceDiagServer() {
 	assert.Equal(s.T(), payload.Entity, s.sut.heartbeatEntity)
 }
 
-func (s *CsLPCSuite) Test_loadControlLimitDataUpdate() {
+func (s *PowerLimitSuite) Test_loadControlLimitDataUpdate() {
 	localDevice := s.service.LocalDevice()
 	localEntity := localDevice.EntityForType(model.EntityTypeTypeCEM)
 
@@ -283,7 +283,7 @@ func (s *CsLPCSuite) Test_loadControlLimitDataUpdate() {
 				LimitId:        util.Ptr(model.LoadControlLimitIdType(0)),
 				LimitType:      util.Ptr(model.LoadControlLimitTypeTypeSignDependentAbsValueLimit),
 				LimitCategory:  util.Ptr(model.LoadControlCategoryTypeObligation),
-				LimitDirection: util.Ptr(model.EnergyDirectionTypeConsume),
+				LimitDirection: util.Ptr(s.cfg.Direction),
 				ScopeType:      util.Ptr(model.ScopeTypeTypeActivePowerLimit),
 			},
 		},
@@ -319,7 +319,7 @@ func (s *CsLPCSuite) Test_loadControlLimitDataUpdate() {
 	assert.True(s.T(), s.eventCalled)
 }
 
-func (s *CsLPCSuite) Test_configurationDataUpdate() {
+func (s *PowerLimitSuite) Test_configurationDataUpdate() {
 	localDevice := s.service.LocalDevice()
 	localEntity := localDevice.EntityForType(model.EntityTypeTypeCEM)
 	lFeature := localEntity.FeatureOfTypeAndRole(model.FeatureTypeTypeDeviceConfiguration, model.RoleTypeServer)
@@ -338,7 +338,7 @@ func (s *CsLPCSuite) Test_configurationDataUpdate() {
 		DeviceConfigurationKeyValueDescriptionData: []model.DeviceConfigurationKeyValueDescriptionDataType{
 			{
 				KeyId:   util.Ptr(model.DeviceConfigurationKeyIdType(1)),
-				KeyName: util.Ptr(model.DeviceConfigurationKeyNameTypeFailsafeConsumptionActivePowerLimit),
+				KeyName: util.Ptr(s.cfg.FailsafeLimitKey),
 			},
 			{
 				KeyId:   util.Ptr(model.DeviceConfigurationKeyIdType(2)),
