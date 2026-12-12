@@ -2,6 +2,7 @@ package vapd
 
 import (
 	"github.com/evcc-io/eebus-go/features/client"
+	"github.com/evcc-io/eebus-go/usecases/cem/internal/inverter"
 	"github.com/evcc-io/eebus-go/usecases/internal"
 	"github.com/evcc-io/ship-go/logging"
 	spineapi "github.com/evcc-io/spine-go/api"
@@ -35,7 +36,7 @@ func (e *VAPD) HandleEvent(payload spineapi.EventPayload) {
 		e.inverterConfigurationDataUpdate(payload)
 
 	case *model.MeasurementDescriptionListDataType:
-		e.inverterMeasurementDescriptionDataUpdate(payload.Entity)
+		inverter.MeasurementDescriptionDataUpdate(e.LocalEntity, payload.Entity)
 
 	case *model.MeasurementListDataType:
 		e.inverterMeasurementDataUpdate(payload)
@@ -57,39 +58,7 @@ func (e *VAPD) inverterConnected(entity spineapi.EntityRemoteInterface) {
 		}
 	}
 
-	if electricalConnection, err := client.NewElectricalConnection(e.LocalEntity, entity); err == nil {
-		if !electricalConnection.HasSubscription() {
-			if _, err := electricalConnection.Subscribe(); err != nil {
-				logging.Log().Error(err)
-			}
-		}
-
-		// get electrical connection parameter
-		if _, err := electricalConnection.RequestDescriptions(nil, nil); err != nil {
-			logging.Log().Debug(err)
-		}
-
-		if _, err := electricalConnection.RequestParameterDescriptions(nil, nil); err != nil {
-			logging.Log().Debug(err)
-		}
-	}
-
-	if measurement, err := client.NewMeasurement(e.LocalEntity, entity); err == nil {
-		if !measurement.HasSubscription() {
-			if _, err := measurement.Subscribe(); err != nil {
-				logging.Log().Error(err)
-			}
-		}
-
-		// get measurement parameters
-		if _, err := measurement.RequestDescriptions(nil, nil); err != nil {
-			logging.Log().Debug(err)
-		}
-
-		if _, err := measurement.RequestConstraints(nil, nil); err != nil {
-			logging.Log().Debug(err)
-		}
-	}
+	inverter.Connected(e.LocalEntity, entity)
 }
 
 // the configuration key description data of an SMGW was updated
@@ -112,16 +81,6 @@ func (e *VAPD) inverterConfigurationDataUpdate(payload spineapi.EventPayload) {
 		}
 		if deviceConfiguration.CheckEventPayloadDataForFilter(payload.Data, filter) && e.EventCB != nil {
 			e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdatePowerNominalPeak)
-		}
-	}
-}
-
-// the measurement descriptiondata of an SMGW was updated
-func (e *VAPD) inverterMeasurementDescriptionDataUpdate(entity spineapi.EntityRemoteInterface) {
-	if measurement, err := client.NewMeasurement(e.LocalEntity, entity); err == nil {
-		// measurement descriptions received, now get the data
-		if _, err := measurement.RequestData(nil, nil); err != nil {
-			logging.Log().Debug("Error getting measurement list values:", err)
 		}
 	}
 }

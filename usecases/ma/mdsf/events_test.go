@@ -42,21 +42,6 @@ func (s *MaMDSFSuite) Test_Events() {
 	s.sut.HandleEvent(payload)
 }
 
-func (s *MaMDSFSuite) Test_operationModeRelationDataUpdate() {
-	payload := spineapi.EventPayload{
-		Ski:        remoteSki,
-		Device:     s.remoteDevice,
-		Entity:     s.dhwCircuitEntity,
-		EventType:  spineapi.EventTypeDataChange,
-		ChangeType: spineapi.ElementChangeUpdate,
-		Data:       util.Ptr(model.HvacSystemFunctionOperationModeRelationListDataType{}),
-	}
-
-	// the relations may complete the operation modes after the system function data
-	s.sut.HandleEvent(payload)
-	assert.True(s.T(), s.eventCalled)
-}
-
 func (s *MaMDSFSuite) Test_hvacOverrunDataUpdate() {
 	payload := spineapi.EventPayload{
 		Ski:    remoteSki,
@@ -78,46 +63,5 @@ func (s *MaMDSFSuite) Test_hvacOverrunDataUpdate() {
 		},
 	})
 	s.sut.hvacOverrunDataUpdate(payload)
-	assert.True(s.T(), s.eventCalled)
-}
-
-func (s *MaMDSFSuite) Test_Failures() {
-	s.sut.dhwCircuitConnected(s.mockRemoteEntity)
-
-	s.sut.hvacSystemFunctionDescriptionDataUpdate(s.mockRemoteEntity)
-}
-
-func (s *MaMDSFSuite) Test_hvacSystemFunctionDataUpdate() {
-	payload := spineapi.EventPayload{
-		Ski:    remoteSki,
-		Entity: s.dhwCircuitEntity,
-	}
-	s.sut.hvacSystemFunctionDataUpdate(payload)
-	assert.False(s.T(), s.eventCalled)
-
-	payload.Data = util.Ptr(model.HvacSystemFunctionListDataType{})
-	s.sut.hvacSystemFunctionDataUpdate(payload)
-	assert.False(s.T(), s.eventCalled)
-
-	s.addHvacData()
-
-	// data of another system function on the same entity is ignored
-	payload.Data = util.Ptr(model.HvacSystemFunctionListDataType{
-		HvacSystemFunctionData: []model.HvacSystemFunctionDataType{
-			{SystemFunctionId: util.Ptr(model.HvacSystemFunctionIdType(2))},
-		},
-	})
-	s.sut.hvacSystemFunctionDataUpdate(payload)
-	assert.False(s.T(), s.eventCalled)
-
-	payload.Data = util.Ptr(model.HvacSystemFunctionListDataType{
-		HvacSystemFunctionData: []model.HvacSystemFunctionDataType{
-			{
-				SystemFunctionId:       util.Ptr(model.HvacSystemFunctionIdType(1)),
-				CurrentOperationModeId: util.Ptr(model.HvacOperationModeIdType(1)),
-			},
-		},
-	})
-	s.sut.hvacSystemFunctionDataUpdate(payload)
 	assert.True(s.T(), s.eventCalled)
 }

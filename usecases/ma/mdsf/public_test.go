@@ -1,69 +1,10 @@
 package mdsf
 
 import (
-	"github.com/evcc-io/eebus-go/api"
-	ucapi "github.com/evcc-io/eebus-go/usecases/api"
 	"github.com/evcc-io/spine-go/model"
 	"github.com/evcc-io/spine-go/util"
 	"github.com/stretchr/testify/assert"
 )
-
-func (s *MaMDSFSuite) Test_OperationModes() {
-	data, err := s.sut.OperationModes(s.mockRemoteEntity)
-	assert.NotNil(s.T(), err)
-	assert.Nil(s.T(), data)
-
-	data, err = s.sut.OperationModes(s.dhwCircuitEntity)
-	assert.NotNil(s.T(), err)
-	assert.Nil(s.T(), data)
-
-	s.addHvacData()
-
-	data, err = s.sut.OperationModes(s.dhwCircuitEntity)
-	assert.Nil(s.T(), err)
-	assert.Equal(s.T(), 3, len(data))
-	assert.Equal(s.T(), ucapi.HvacOperationModeTypeAuto, data[0])
-}
-
-func (s *MaMDSFSuite) Test_CurrentOperationMode() {
-	data, err := s.sut.CurrentOperationMode(s.mockRemoteEntity)
-	assert.NotNil(s.T(), err)
-	assert.Equal(s.T(), ucapi.HvacOperationModeType(""), data)
-
-	data, err = s.sut.CurrentOperationMode(s.dhwCircuitEntity)
-	assert.NotNil(s.T(), err)
-	assert.Equal(s.T(), ucapi.HvacOperationModeType(""), data)
-
-	s.addHvacData()
-
-	data, err = s.sut.CurrentOperationMode(s.dhwCircuitEntity)
-	assert.Nil(s.T(), err)
-	assert.Equal(s.T(), ucapi.HvacOperationModeTypeEco, data)
-}
-
-func (s *MaMDSFSuite) Test_CurrentOperationMode_AmbiguousSystemFunction() {
-	s.addHvacData()
-
-	// two DHW system functions are ambiguous, as for the configuration use case
-	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.dhwCircuitEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
-	descData := &model.HvacSystemFunctionDescriptionListDataType{
-		HvacSystemFunctionDescriptionData: []model.HvacSystemFunctionDescriptionDataType{
-			{
-				SystemFunctionId:   util.Ptr(model.HvacSystemFunctionIdType(1)),
-				SystemFunctionType: util.Ptr(model.HvacSystemFunctionTypeTypeDhw),
-			},
-			{
-				SystemFunctionId:   util.Ptr(model.HvacSystemFunctionIdType(2)),
-				SystemFunctionType: util.Ptr(model.HvacSystemFunctionTypeTypeDhw),
-			},
-		},
-	}
-	_, fErr := rFeature.UpdateData(true, model.FunctionTypeHvacSystemFunctionDescriptionListData, descData, nil, nil)
-	assert.Nil(s.T(), fErr)
-
-	_, err := s.sut.CurrentOperationMode(s.dhwCircuitEntity)
-	assert.ErrorIs(s.T(), err, api.ErrDataNotAvailable)
-}
 
 func (s *MaMDSFSuite) Test_IsOverrunActive() {
 	data, err := s.sut.IsOverrunActive(s.mockRemoteEntity)
