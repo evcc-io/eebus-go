@@ -31,8 +31,11 @@ type node interface {
 	WriteFailsafe(uc string, power float64, duration time.Duration) error
 	NominalMax(uc string) (float64, error)
 	HeartbeatOK(uc string) bool
+	SetLimit(uc string, value float64, active bool) error
+	DenyWrites(deny bool)
 
 	SetMeasurements(uc string, v float64) error
+	SetPower(uc string, v float64) error
 	Measurements(uc string) map[string]string
 }
 
@@ -47,8 +50,9 @@ var stacks = []stack{
 }
 
 const (
-	wait = 30 * time.Second
-	tick = 50 * time.Millisecond
+	wait   = 30 * time.Second
+	tick   = 50 * time.Millisecond
+	settle = time.Second // time a write that must not arrive gets to arrive
 )
 
 func TestMain(m *testing.M) {
@@ -111,11 +115,12 @@ type limit struct {
 }
 
 // limitIs reports whether n sees want; the remaining duration may have ticked down.
+// A zero duration in want is not compared: writing none keeps whatever was set before.
 func limitIs(n node, uc string, want limit) func() bool {
 	return func() bool {
 		v, active, d, err := n.Limit(uc)
 		return err == nil && v == want.value && active == want.active &&
-			d <= want.duration && d > want.duration-time.Minute
+			(want.duration == 0 || d <= want.duration && d > want.duration-time.Minute)
 	}
 }
 
@@ -158,24 +163,101 @@ func testLimit(t *testing.T, uc string, sign float64) {
 		// scenario 3: heartbeat, both directions
 		require.Eventually(t, func() bool { return cs.HeartbeatOK(uc) }, wait, tick, "eg heartbeat at cs")
 		require.Eventually(t, func() bool { return eg.HeartbeatOK(uc) }, wait, tick, "cs heartbeat at eg")
+
+		// deactivating keeps the value
+		want = limit{sign * 3000, false, 0}
+		require.NoError(t, eg.WriteLimit(uc, want.value, want.active, want.duration))
+		require.Eventually(t, limitIs(cs, uc, want), wait, tick, "deactivated limit at cs")
+		require.Eventually(t, limitIs(eg, uc, want), wait, tick, "deactivated limit at eg")
+
+		// a change made on the controllable system reaches the energy guard
+		want = limit{sign * 1500, true, 0}
+		require.NoError(t, cs.SetLimit(uc, want.value, want.active))
+		require.Eventually(t, limitIs(eg, uc, want), wait, tick, "local limit change at eg")
+	})
+}
+
+// testRejects sends writes the controllable system must not apply: invalid by spec, or denied by the app.
+func testRejects(t *testing.T, uc string, sign float64) {
+	matrix(t, "cs", "eg", uc, func(t *testing.T, cs, eg node) {
+		good := limit{sign * 3000, true, time.Hour}
+		const power, duration = 2500.0, 3 * time.Hour
+
+		// retried: right after discovery the energy guard has not read the descriptions yet
+		restore := func() {
+			require.Eventually(t, func() bool {
+				return eg.WriteLimit(uc, good.value, good.active, good.duration) == nil &&
+					eg.WriteFailsafe(uc, power, duration) == nil
+			}, wait, time.Second, "valid writes")
+			require.Eventually(t, limitIs(cs, uc, good), wait, tick, "valid limit at cs")
+			require.Eventually(t, failsafeIs(cs, uc, power, duration), wait, tick, "valid failsafe at cs")
+		}
+		restore()
+
+		for _, tc := range []struct {
+			name  string
+			deny  bool
+			write func() error
+			fails bool // the write reports its result, so it has to report an error
+		}{
+			// LPC TS and LPP TS 2.8.1: consumption limit >= 0, production limit <= 0
+			{"limit with wrong sign", false, func() error { return eg.WriteLimit(uc, -sign*1000, true, time.Hour) }, true},
+			// LPC TS and LPP TS 2.8.1: failsafe active power limit >= 0
+			{"negative failsafe power", false, func() error { return eg.WriteFailsafe(uc, -1, duration) }, false},
+			{"failsafe duration below 2h", false, func() error { return eg.WriteFailsafe(uc, power, time.Hour) }, false},
+			{"failsafe duration above 24h", false, func() error { return eg.WriteFailsafe(uc, power, 25*time.Hour) }, false},
+			{"denied limit", true, func() error { return eg.WriteLimit(uc, sign*1234, true, time.Hour) }, true},
+			{"denied failsafe", true, func() error { return eg.WriteFailsafe(uc, 1234, 4*time.Hour) }, false},
+		} {
+			cs.DenyWrites(tc.deny)
+			err := tc.write()
+			if tc.fails {
+				assert.Error(t, err, tc.name)
+			}
+
+			time.Sleep(settle)
+			assert.True(t, limitIs(cs, uc, good)(), "%s: limit at cs changed", tc.name)
+			assert.True(t, failsafeIs(cs, uc, power, duration)(), "%s: failsafe at cs changed", tc.name)
+
+			cs.DenyWrites(false)
+			restore()
+		}
 	})
 }
 
 func TestLPC(t *testing.T) { testLimit(t, "lpc", 1) }
 func TestLPP(t *testing.T) { testLimit(t, "lpp", -1) }
 
+func TestLPCRejects(t *testing.T) { testRejects(t, "lpc", 1) }
+func TestLPPRejects(t *testing.T) { testRejects(t, "lpp", -1) }
+
 func testMeasurements(t *testing.T, serverRole, uc string) {
 	matrix(t, serverRole, "ma", uc, func(t *testing.T, server, ma node) {
+		inSync := func(msg string) {
+			want := server.Measurements(uc)
+			require.NotEmpty(t, want)
+			require.EventuallyWithT(t, func(c *assert.CollectT) {
+				assert.Equal(c, want, ma.Measurements(uc))
+			}, wait, tick, msg)
+		}
+
 		// first value travels by read, the second by notify
 		for _, v := range []float64{100, 200} {
 			require.NoError(t, server.SetMeasurements(uc, v))
-			want := server.Measurements(uc)
-			require.NotEmpty(t, want)
-
-			require.EventuallyWithT(t, func(c *assert.CollectT) {
-				assert.Equal(c, want, ma.Measurements(uc))
-			}, wait, tick)
+			inSync("all values")
 		}
+
+		// a single value must not drop the others
+		require.NoError(t, server.SetPower(uc, 300))
+		inSync("partial update")
+
+		// after a reconnect the appliance has the current data again
+		ma.Disconnect(server.SKI())
+		awaitReady(t, server, ma, uc)
+		inSync("after reconnect")
+
+		require.NoError(t, server.SetPower(uc, 400))
+		inSync("update after reconnect")
 	})
 }
 

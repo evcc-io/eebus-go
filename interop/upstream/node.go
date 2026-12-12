@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/enbility/eebus-go/api"
@@ -40,6 +41,8 @@ type Node struct {
 
 	mu        sync.Mutex
 	connected map[string]bool
+
+	deny atomic.Bool // cs: deny incoming writes instead of approving them
 
 	csLPC   ucapi.CsLPCInterface
 	csLPP   ucapi.CsLPPInterface
@@ -230,19 +233,23 @@ func (n *Node) remote(uc string) (spineapi.EntityRemoteInterface, error) {
 	return nil, fmt.Errorf("%s: no remote entity", uc)
 }
 
-// approve accepts every pending write, whatever event triggered it.
+// DenyWrites makes cs deny incoming writes instead of approving them.
+func (n *Node) DenyWrites(deny bool) { n.deny.Store(deny) }
+
+// approve answers every pending write, whatever event triggered it.
 func (n *Node) approve(string, spineapi.DeviceRemoteInterface, spineapi.EntityRemoteInterface, api.EventType) {
+	ok := !n.deny.Load()
 	for counter := range n.csLPC.PendingConsumptionLimits() {
-		n.csLPC.ApproveOrDenyConsumptionLimit(counter, true, "")
+		n.csLPC.ApproveOrDenyConsumptionLimit(counter, ok, "")
 	}
 	for counter := range n.csLPC.PendingDeviceConfigurations() {
-		n.csLPC.ApproveOrDenyDeviceConfiguration(counter, true, "")
+		n.csLPC.ApproveOrDenyDeviceConfiguration(counter, ok, "")
 	}
 	for counter := range n.csLPP.PendingProductionLimits() {
-		n.csLPP.ApproveOrDenyProductionLimit(counter, true, "")
+		n.csLPP.ApproveOrDenyProductionLimit(counter, ok, "")
 	}
 	for counter := range n.csLPP.PendingDeviceConfigurations() {
-		n.csLPP.ApproveOrDenyDeviceConfiguration(counter, true, "")
+		n.csLPP.ApproveOrDenyDeviceConfiguration(counter, ok, "")
 	}
 }
 
@@ -271,6 +278,15 @@ func (n *Node) Limit(uc string) (float64, bool, time.Duration, error) {
 	}
 
 	return l.Value, l.IsActive, l.Duration, err
+}
+
+// SetLimit changes the limit of uc locally on cs.
+func (n *Node) SetLimit(uc string, value float64, active bool) error {
+	l := ucapi.LoadLimit{Value: value, IsActive: active, IsChangeable: true}
+	if uc == "lpc" {
+		return n.csLPC.SetConsumptionLimit(l)
+	}
+	return n.csLPP.SetProductionLimit(l)
 }
 
 // WriteLimit sends a limit from eg and waits for the result of the write.
@@ -397,6 +413,14 @@ func (n *Node) HeartbeatOK(uc string) bool {
 		return n.egLPC.IsHeartbeatWithinDuration(entity)
 	}
 	return n.egLPP.IsHeartbeatWithinDuration(entity)
+}
+
+// SetPower publishes only the total power of the server use case uc, as a partial update.
+func (n *Node) SetPower(uc string, v float64) error {
+	if uc == "mpc" {
+		return n.muMPC.Update(n.muMPC.UpdateDataPowerTotal(v, nil, nil))
+	}
+	return n.gcpMGCP.Update(n.gcpMGCP.UpdateDataPowerTotal(v, nil, nil))
 }
 
 // SetMeasurements publishes v (W, Wh, A, V, Hz derived from it) on the server use case uc.
