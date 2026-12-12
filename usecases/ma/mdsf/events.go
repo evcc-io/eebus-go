@@ -8,14 +8,14 @@ import (
 )
 
 // request the overrun descriptions when a DHW circuit device entity is connected
-func (e *MDSF) dhwCircuitConnected(hvac *client.Hvac) {
+func (e *MDSF) requestOverrunDescriptions(hvac *client.Hvac) {
 	if _, err := hvac.RequestHvacOverrunDescriptions(nil, nil); err != nil {
 		logging.Log().Error(err)
 	}
 }
 
 // request the overruns once the HVAC system function descriptions are known
-func (e *MDSF) hvacSystemFunctionDescriptionDataUpdate(hvac *client.Hvac) {
+func (e *MDSF) requestOverruns(hvac *client.Hvac) {
 	if _, err := hvac.RequestHvacOverruns(nil, nil); err != nil {
 		logging.Log().Error(err)
 	}
