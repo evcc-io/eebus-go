@@ -27,19 +27,36 @@ func TestSystemFunctionSuite(t *testing.T) {
 	t.Run("heating", func(t *testing.T) {
 		suite.Run(t, &SystemFunctionSuite{systemFunction: model.HvacSystemFunctionTypeTypeHeating})
 	})
+	t.Run("dhw", func(t *testing.T) {
+		suite.Run(t, &SystemFunctionSuite{
+			systemFunction: model.HvacSystemFunctionTypeTypeDhw,
+			ext: &Extension{
+				ActorType:  model.UseCaseActorTypeDHWCircuit,
+				EntityType: model.EntityTypeTypeDHWCircuit,
+				Scenarios: []api.UseCaseScenario{
+					{
+						Scenario:       model.UseCaseScenarioSupportType(1),
+						Mandatory:      true,
+						ServerFeatures: []model.FeatureTypeType{model.FeatureTypeTypeHvac},
+					},
+				},
+			},
+		})
+	})
 }
 
 type SystemFunctionSuite struct {
 	suite.Suite
 
 	systemFunction model.HvacSystemFunctionTypeType
+	ext            *Extension
 	sut            *SystemFunction
 
 	service api.ServiceInterface
 
 	remoteDevice     spineapi.DeviceRemoteInterface
 	mockRemoteEntity *spinemocks.EntityRemoteInterface
-	hvacRoomEntity   spineapi.EntityRemoteInterface
+	remoteEntity     spineapi.EntityRemoteInterface
 
 	eventCalled bool
 }
@@ -78,17 +95,21 @@ func (s *SystemFunctionSuite) BeforeTest(suiteName, testName string) {
 	mockRemoteFeature.EXPECT().Operations().Return(nil).Maybe()
 
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
-	s.sut = New(localEntity, s.Event, model.UseCaseNameTypeConfigurationOfRoomCoolingSystemFunction, s.systemFunction, "support", "operationmode")
+	s.sut = New(localEntity, s.Event, model.UseCaseNameTypeConfigurationOfRoomCoolingSystemFunction, s.systemFunction, "support", "operationmode", s.ext)
 	_ = s.sut.AddFeatures()
 	s.sut.AddUseCase()
 
-	s.remoteDevice, s.hvacRoomEntity = setupDevices(s.service, s.T())
+	entityType := model.EntityTypeTypeHvacRoom
+	if s.ext != nil {
+		entityType = s.ext.EntityType
+	}
+	s.remoteDevice, s.remoteEntity = setupDevices(s.service, s.T(), entityType)
 }
 
 const remoteSki string = "testremoteski"
 
 func setupDevices(
-	eebusService api.ServiceInterface, t *testing.T) (
+	eebusService api.ServiceInterface, t *testing.T, entityType model.EntityTypeType) (
 	spineapi.DeviceRemoteInterface,
 	spineapi.EntityRemoteInterface) {
 	localDevice := eebusService.LocalDevice()
@@ -157,7 +178,7 @@ func setupDevices(
 						Device: util.Ptr(model.AddressDeviceType(remoteDeviceName)),
 						Entity: []model.AddressEntityType{1},
 					},
-					EntityType: util.Ptr(model.EntityTypeTypeHvacRoom),
+					EntityType: util.Ptr(entityType),
 				},
 			},
 		},

@@ -12,7 +12,7 @@ import (
 
 // Scenario 1
 
-// return the operation modes supported by the HVAC room,
+// return the operation modes supported by the remote entity,
 // returns ErrDataNotAvailable if no such data is (yet) available
 func (e *SystemFunction) OperationModes(entity spineapi.EntityRemoteInterface) ([]ucapi.HvacOperationModeType, error) {
 	if !e.IsCompatibleEntityType(entity) {
@@ -24,7 +24,7 @@ func (e *SystemFunction) OperationModes(entity spineapi.EntityRemoteInterface) (
 		return nil, err
 	}
 
-	systemFunctionId, err := e.systemFunctionId(entity)
+	systemFunctionId, err := e.SystemFunctionId(entity)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +56,7 @@ func (e *SystemFunction) OperationModes(entity spineapi.EntityRemoteInterface) (
 	return modes, nil
 }
 
-// return the current operation mode of the HVAC room,
+// return the current operation mode of the remote entity,
 // returns ErrDataNotAvailable if no such data is (yet) available
 func (e *SystemFunction) CurrentOperationMode(entity spineapi.EntityRemoteInterface) (ucapi.HvacOperationModeType, error) {
 	if !e.IsCompatibleEntityType(entity) {
@@ -68,7 +68,7 @@ func (e *SystemFunction) CurrentOperationMode(entity spineapi.EntityRemoteInterf
 		return "", err
 	}
 
-	systemFunctionId, err := e.systemFunctionId(entity)
+	systemFunctionId, err := e.SystemFunctionId(entity)
 	if err != nil {
 		return "", err
 	}
@@ -86,7 +86,7 @@ func (e *SystemFunction) CurrentOperationMode(entity spineapi.EntityRemoteInterf
 	return ucapi.HvacOperationModeType(*description.OperationModeType), nil
 }
 
-// set the operation mode of the HVAC room,
+// set the operation mode of the remote entity,
 // returns ErrNotSupported if the operation mode is not changeable or not supported.
 //
 // The returned message counter and the resultCB let the caller observe the
@@ -105,7 +105,7 @@ func (e *SystemFunction) WriteOperationMode(
 		return nil, err
 	}
 
-	systemFunctionId, err := e.systemFunctionId(entity)
+	systemFunctionId, err := e.SystemFunctionId(entity)
 	if err != nil {
 		return nil, err
 	}
@@ -158,14 +158,14 @@ func (e *SystemFunction) WriteOperationMode(
 	}
 
 	msgCounter, err := hvac.WriteHvacSystemFunctionListData(writeData)
-	e.registerResultCallback(hvac, msgCounter, resultCB)
+	RegisterResultCallback(hvac, msgCounter, resultCB)
 
 	return msgCounter, err
 }
 
 // register a response callback that surfaces the device result of a write to
 // the caller, so a non-zero ResultData.ErrorNumber can be treated as a rejection
-func (e *SystemFunction) registerResultCallback(
+func RegisterResultCallback(
 	hvac *client.Hvac,
 	msgCounter *model.MsgCounterType,
 	resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType),
@@ -184,9 +184,9 @@ func (e *SystemFunction) registerResultCallback(
 	}
 }
 
-// return the id of the system function of the HVAC room,
+// return the id of the system function of the remote entity,
 // returns ErrDataNotAvailable unless exactly one matching system function exists
-func (e *SystemFunction) systemFunctionId(entity spineapi.EntityRemoteInterface) (model.HvacSystemFunctionIdType, error) {
+func (e *SystemFunction) SystemFunctionId(entity spineapi.EntityRemoteInterface) (model.HvacSystemFunctionIdType, error) {
 	hvac, err := client.NewHvac(e.LocalEntity, entity)
 	if err != nil {
 		return 0, err
