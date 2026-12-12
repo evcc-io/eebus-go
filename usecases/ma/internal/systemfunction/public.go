@@ -1,4 +1,4 @@
-package mrhsf
+package systemfunction
 
 import (
 	"github.com/evcc-io/eebus-go/api"
@@ -11,9 +11,9 @@ import (
 
 // Scenario 1
 
-// return the heating operation modes supported by the HVAC room,
+// return the operation modes of the system function supported by the HVAC room,
 // returns ErrDataNotAvailable if no such data is (yet) available
-func (e *MRHSF) OperationModes(entity spineapi.EntityRemoteInterface) ([]ucapi.HvacOperationModeType, error) {
+func (e *SystemFunction) OperationModes(entity spineapi.EntityRemoteInterface) ([]ucapi.HvacOperationModeType, error) {
 	if !e.IsCompatibleEntityType(entity) {
 		return nil, api.ErrNoCompatibleEntity
 	}
@@ -55,9 +55,9 @@ func (e *MRHSF) OperationModes(entity spineapi.EntityRemoteInterface) ([]ucapi.H
 	return modes, nil
 }
 
-// return the current heating operation mode of the HVAC room,
+// return the current operation mode of the system function of the HVAC room,
 // returns ErrDataNotAvailable if no such data is (yet) available
-func (e *MRHSF) CurrentOperationMode(entity spineapi.EntityRemoteInterface) (ucapi.HvacOperationModeType, error) {
+func (e *SystemFunction) CurrentOperationMode(entity spineapi.EntityRemoteInterface) (ucapi.HvacOperationModeType, error) {
 	if !e.IsCompatibleEntityType(entity) {
 		return "", api.ErrNoCompatibleEntity
 	}
@@ -85,15 +85,15 @@ func (e *MRHSF) CurrentOperationMode(entity spineapi.EntityRemoteInterface) (uca
 	return ucapi.HvacOperationModeType(*description.OperationModeType), nil
 }
 
-// return the id of the heating system function of the HVAC room
-func (e *MRHSF) systemFunctionId(entity spineapi.EntityRemoteInterface) (model.HvacSystemFunctionIdType, error) {
+// return the id of the system function of the HVAC room
+func (e *SystemFunction) systemFunctionId(entity spineapi.EntityRemoteInterface) (model.HvacSystemFunctionIdType, error) {
 	hvac, err := client.NewHvac(e.LocalEntity, entity)
 	if err != nil {
 		return 0, err
 	}
 
 	descFilter := model.HvacSystemFunctionDescriptionDataType{
-		SystemFunctionType: util.Ptr(model.HvacSystemFunctionTypeTypeHeating),
+		SystemFunctionType: util.Ptr(e.systemFunction),
 	}
 	descriptions, err := hvac.GetHvacSystemFunctionDescriptionsForFilter(descFilter)
 	// match the configuration use case: an ambiguous result is no data

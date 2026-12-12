@@ -1,4 +1,4 @@
-package mrhsf
+package systemfunction
 
 import (
 	ucapi "github.com/evcc-io/eebus-go/usecases/api"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *MaMRHSFSuite) Test_OperationModes() {
+func (s *SystemFunctionSuite) Test_OperationModes() {
 	data, err := s.sut.OperationModes(s.mockRemoteEntity)
 	assert.NotNil(s.T(), err)
 	assert.Nil(s.T(), data)
@@ -24,7 +24,7 @@ func (s *MaMRHSFSuite) Test_OperationModes() {
 	assert.Equal(s.T(), ucapi.HvacOperationModeTypeAuto, data[0])
 }
 
-func (s *MaMRHSFSuite) Test_CurrentOperationMode() {
+func (s *SystemFunctionSuite) Test_CurrentOperationMode() {
 	data, err := s.sut.CurrentOperationMode(s.mockRemoteEntity)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), ucapi.HvacOperationModeType(""), data)
@@ -42,14 +42,14 @@ func (s *MaMRHSFSuite) Test_CurrentOperationMode() {
 
 // helpers
 
-func (s *MaMRHSFSuite) addHvacData() {
+func (s *SystemFunctionSuite) addHvacData() {
 	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.hvacRoomEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
 
 	descData := &model.HvacSystemFunctionDescriptionListDataType{
 		HvacSystemFunctionDescriptionData: []model.HvacSystemFunctionDescriptionDataType{
 			{
 				SystemFunctionId:   util.Ptr(model.HvacSystemFunctionIdType(1)),
-				SystemFunctionType: util.Ptr(model.HvacSystemFunctionTypeTypeHeating),
+				SystemFunctionType: util.Ptr(s.systemFunction),
 			},
 		},
 	}

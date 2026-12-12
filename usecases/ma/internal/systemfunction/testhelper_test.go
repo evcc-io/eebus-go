@@ -1,4 +1,4 @@
-package mrhsf
+package systemfunction
 
 import (
 	"fmt"
@@ -20,14 +20,20 @@ import (
 	"github.com/stretchr/testify/suite"
 )
 
-func TestMaMRHSFSuite(t *testing.T) {
-	suite.Run(t, new(MaMRHSFSuite))
+func TestSystemFunctionSuite(t *testing.T) {
+	t.Run("cooling", func(t *testing.T) {
+		suite.Run(t, &SystemFunctionSuite{systemFunction: model.HvacSystemFunctionTypeTypeCooling})
+	})
+	t.Run("heating", func(t *testing.T) {
+		suite.Run(t, &SystemFunctionSuite{systemFunction: model.HvacSystemFunctionTypeTypeHeating})
+	})
 }
 
-type MaMRHSFSuite struct {
+type SystemFunctionSuite struct {
 	suite.Suite
 
-	sut *MRHSF
+	systemFunction model.HvacSystemFunctionTypeType
+	sut            *SystemFunction
 
 	service api.ServiceInterface
 
@@ -38,11 +44,11 @@ type MaMRHSFSuite struct {
 	eventCalled bool
 }
 
-func (s *MaMRHSFSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
+func (s *SystemFunctionSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
 	s.eventCalled = true
 }
 
-func (s *MaMRHSFSuite) BeforeTest(suiteName, testName string) {
+func (s *SystemFunctionSuite) BeforeTest(suiteName, testName string) {
 	s.eventCalled = false
 	cert, _ := cert.CreateCertificate("test", "test", "DE", "test")
 	configuration, _ := api.NewConfiguration(
@@ -72,7 +78,7 @@ func (s *MaMRHSFSuite) BeforeTest(suiteName, testName string) {
 	mockRemoteFeature.EXPECT().Operations().Return(nil).Maybe()
 
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
-	s.sut = NewMRHSF(localEntity, s.Event)
+	s.sut = New(localEntity, s.Event, model.UseCaseNameTypeMonitoringOfRoomCoolingSystemFunction, s.systemFunction, "support", "operationmode")
 	_ = s.sut.AddFeatures()
 	s.sut.AddUseCase()
 
