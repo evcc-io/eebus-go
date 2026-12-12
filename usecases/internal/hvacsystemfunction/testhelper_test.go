@@ -1,4 +1,4 @@
-package systemfunction
+package hvacsystemfunction
 
 import (
 	"fmt"
@@ -27,6 +27,10 @@ func TestSystemFunctionSuite(t *testing.T) {
 	t.Run("heating", func(t *testing.T) {
 		suite.Run(t, &SystemFunctionSuite{systemFunction: model.HvacSystemFunctionTypeTypeHeating})
 	})
+	// the configuration actor binds for writes
+	t.Run("heating bind", func(t *testing.T) {
+		suite.Run(t, &SystemFunctionSuite{systemFunction: model.HvacSystemFunctionTypeTypeHeating, bind: true})
+	})
 	t.Run("dhw", func(t *testing.T) {
 		suite.Run(t, &SystemFunctionSuite{
 			systemFunction: model.HvacSystemFunctionTypeTypeDhw,
@@ -49,6 +53,7 @@ type SystemFunctionSuite struct {
 	suite.Suite
 
 	systemFunction model.HvacSystemFunctionTypeType
+	bind           bool
 	ext            *Extension
 	sut            *SystemFunction
 
@@ -95,7 +100,11 @@ func (s *SystemFunctionSuite) BeforeTest(suiteName, testName string) {
 	mockRemoteFeature.EXPECT().Operations().Return(nil).Maybe()
 
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
-	s.sut = New(localEntity, s.Event, model.UseCaseNameTypeMonitoringOfRoomCoolingSystemFunction, s.systemFunction, "support", "operationmode", s.ext)
+	actorType := model.UseCaseActorTypeMonitoringAppliance
+	if s.bind {
+		actorType = model.UseCaseActorTypeConfigurationAppliance
+	}
+	s.sut = New(localEntity, s.Event, actorType, s.bind, model.UseCaseNameTypeMonitoringOfRoomCoolingSystemFunction, s.systemFunction, "support", "operationmode", s.ext)
 	_ = s.sut.AddFeatures()
 	s.sut.AddUseCase()
 

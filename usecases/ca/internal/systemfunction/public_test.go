@@ -8,39 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *SystemFunctionSuite) Test_OperationModes() {
-	data, err := s.sut.OperationModes(s.mockRemoteEntity)
-	assert.NotNil(s.T(), err)
-	assert.Nil(s.T(), data)
-
-	data, err = s.sut.OperationModes(s.remoteEntity)
-	assert.NotNil(s.T(), err)
-	assert.Nil(s.T(), data)
-
-	s.addHvacData(util.Ptr(true))
-
-	data, err = s.sut.OperationModes(s.remoteEntity)
-	assert.Nil(s.T(), err)
-	assert.Equal(s.T(), 3, len(data))
-	assert.Equal(s.T(), ucapi.HvacOperationModeTypeAuto, data[0])
-}
-
-func (s *SystemFunctionSuite) Test_CurrentOperationMode() {
-	data, err := s.sut.CurrentOperationMode(s.mockRemoteEntity)
-	assert.NotNil(s.T(), err)
-	assert.Equal(s.T(), ucapi.HvacOperationModeType(""), data)
-
-	data, err = s.sut.CurrentOperationMode(s.remoteEntity)
-	assert.NotNil(s.T(), err)
-	assert.Equal(s.T(), ucapi.HvacOperationModeType(""), data)
-
-	s.addHvacData(util.Ptr(true))
-
-	data, err = s.sut.CurrentOperationMode(s.remoteEntity)
-	assert.Nil(s.T(), err)
-	assert.Equal(s.T(), ucapi.HvacOperationModeTypeEco, data)
-}
-
 func (s *SystemFunctionSuite) Test_WriteOperationMode() {
 	_, err := s.sut.WriteOperationMode(s.mockRemoteEntity, ucapi.HvacOperationModeTypeOn, nil)
 	assert.NotNil(s.T(), err)
