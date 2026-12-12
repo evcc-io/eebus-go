@@ -1,6 +1,7 @@
 package temperature
 
 import (
+	"github.com/evcc-io/eebus-go/api"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
 	"github.com/evcc-io/spine-go/util"
@@ -83,4 +84,5 @@ func (s *MonitoringSuite) Test_deviceMeasurementDataUpdate() {
 
 	s.sut.deviceMeasurementDataUpdate(payload)
 	assert.True(s.T(), s.eventCalled)
+	assert.Equal(s.T(), api.EventType("temperature"), s.lastEvent)
 }

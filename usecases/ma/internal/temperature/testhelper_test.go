@@ -70,10 +70,12 @@ type MonitoringSuite struct {
 	monitoredEntity  spineapi.EntityRemoteInterface
 
 	eventCalled bool
+	lastEvent   api.EventType
 }
 
 func (s *MonitoringSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
 	s.eventCalled = true
+	s.lastEvent = event
 }
 
 func (s *MonitoringSuite) BeforeTest(suiteName, testName string) {
