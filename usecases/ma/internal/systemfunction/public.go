@@ -11,7 +11,7 @@ import (
 
 // Scenario 1
 
-// return the operation modes of the system function supported by the HVAC room,
+// return the operation modes the HVAC room supports for the system function,
 // returns ErrDataNotAvailable if no such data is (yet) available
 func (e *SystemFunction) OperationModes(entity spineapi.EntityRemoteInterface) ([]ucapi.HvacOperationModeType, error) {
 	if !e.IsCompatibleEntityType(entity) {
@@ -55,7 +55,7 @@ func (e *SystemFunction) OperationModes(entity spineapi.EntityRemoteInterface) (
 	return modes, nil
 }
 
-// return the current operation mode of the system function of the HVAC room,
+// return the current operation mode of the HVAC room system function,
 // returns ErrDataNotAvailable if no such data is (yet) available
 func (e *SystemFunction) CurrentOperationMode(entity spineapi.EntityRemoteInterface) (ucapi.HvacOperationModeType, error) {
 	if !e.IsCompatibleEntityType(entity) {
