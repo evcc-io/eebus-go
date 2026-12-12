@@ -28,6 +28,14 @@ HVAC use cases for the configuration or monitoring appliance, e.g. a CEM, which 
 
 Writes follow the specification: an operation mode is only written when the remote device marks it changeable. `features/client` adds the `Hvac` and `Setpoint` client features used by these use cases.
 
+Inverter use case for the monitoring appliance, e.g. a CEM, which reads data of PV, battery and hybrid inverters:
+
+| Use case | Package | Remote actor | Functionality |
+|---|---|---|---|
+| Monitoring of Inverter (MOI) | `usecases/ma/moi` | Inverter | read identification, grid code, operating and detailed states, apparent and reactive power, AC yields incl. history, power factor, nominal and battery power limits, internal temperature |
+
+`features/client` adds the `StateInformation` client feature and measurement series requests used by this use case.
+
 ## Introduction
 
 This library provides a foundation for implementing [EEBUS](https://eebus.org) use cases in [go](https://golang.org). It uses the SHIP implementation [ship-go](https://github.com/evcc-io/ship-go) and the SPINE implementation [spine-go](https://github.com/evcc-io/spine-go).

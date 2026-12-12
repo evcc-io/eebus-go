@@ -259,6 +259,10 @@ type MeasurementCommonInterface interface {
 	// Will return nil if no data is available
 	GetDataForFilter(filter model.MeasurementDescriptionDataType) (
 		[]model.MeasurementDataType, error)
+
+	// Get measurement series data for a given filter; returns an error if no data is available
+	GetSeriesDataForFilter(filter model.MeasurementDescriptionDataType) (
+		[]model.MeasurementSeriesDataType, error)
 }
 
 // Common interface for IdentificationClientInterface and IdentificationServerInterface
@@ -316,6 +320,12 @@ type SetpointCommonInterface interface {
 type SmartEnergyManagementPsCommonInterface interface {
 	// return current data for FunctionTypeSmartEnergyManagementPsData
 	GetData() (*model.SmartEnergyManagementPsDataType, error)
+}
+
+// Common interface for StateInformationClientInterface
+type StateInformationCommonInterface interface {
+	// return current state information data for a given filter
+	GetDataForFilter(filter model.StateInformationDataType) ([]model.StateInformationDataType, error)
 }
 
 // Common interface for TimeSeriesClientInterface and TimeSeriesServerInterface
