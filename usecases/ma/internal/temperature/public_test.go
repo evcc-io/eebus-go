@@ -1,4 +1,4 @@
-package mdt
+package temperature
 
 import (
 	"github.com/evcc-io/eebus-go/api"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *MaMDTSuite) Test_Temperature() {
+func (s *MonitoringSuite) Test_Temperature() {
 	data, err := s.sut.Temperature(s.mockRemoteEntity, model.UnitOfMeasurementTypedegC)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), 0.0, data)
@@ -21,8 +21,8 @@ func (s *MaMDTSuite) Test_Temperature() {
 			{
 				MeasurementId:   util.Ptr(model.MeasurementIdType(0)),
 				MeasurementType: util.Ptr(model.MeasurementTypeTypeTemperature),
-				CommodityType:   util.Ptr(model.CommodityTypeTypeDomestichotwater),
-				ScopeType:       util.Ptr(model.ScopeTypeTypeDhwTemperature),
+				CommodityType:   util.Ptr(s.commodity),
+				ScopeType:       util.Ptr(s.scope),
 				Unit:            util.Ptr(model.UnitOfMeasurementTypedegC),
 			},
 		},
@@ -106,7 +106,7 @@ func (s *MaMDTSuite) Test_Temperature() {
 	assert.Equal(s.T(), 50.0, data)
 }
 
-func (s *MaMDTSuite) Test_convertTemperature() {
+func (s *MonitoringSuite) Test_convertTemperature() {
 	tc := []struct {
 		from, to model.UnitOfMeasurementType
 		in, out  float64

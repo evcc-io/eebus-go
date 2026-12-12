@@ -1,15 +1,15 @@
-package mrt
+package temperature
 
 import (
 	"github.com/evcc-io/spine-go/model"
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *MaMRTSuite) Test_UpdateUseCaseAvailability() {
+func (s *MonitoringSuite) Test_UpdateUseCaseAvailability() {
 	s.sut.UpdateUseCaseAvailability(true)
 }
 
-func (s *MaMRTSuite) Test_AddFeatures_GenericClient() {
+func (s *MonitoringSuite) Test_AddFeatures_GenericClient() {
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
 	assert.NotNil(s.T(), localEntity.FeatureOfTypeAndRole(model.FeatureTypeTypeGeneric, model.RoleTypeClient))
 

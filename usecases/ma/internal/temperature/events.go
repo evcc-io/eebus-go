@@ -1,4 +1,4 @@
-package mrt
+package temperature
 
 import (
 	"github.com/evcc-io/eebus-go/features/client"
@@ -10,7 +10,7 @@ import (
 )
 
 // handle SPINE events
-func (e *MRT) HandleEvent(payload spineapi.EventPayload) {
+func (e *Monitoring) HandleEvent(payload spineapi.EventPayload) {
 	if !e.IsCompatibleEntityType(payload.Entity) {
 		return
 	}
@@ -35,7 +35,7 @@ func (e *MRT) HandleEvent(payload spineapi.EventPayload) {
 }
 
 // process required steps when a device is connected
-func (e *MRT) deviceConnected(entity spineapi.EntityRemoteInterface) {
+func (e *Monitoring) deviceConnected(entity spineapi.EntityRemoteInterface) {
 	if measurement, err := client.NewMeasurement(e.LocalEntity, entity); err == nil {
 		if !measurement.HasSubscription() {
 			if _, err := measurement.Subscribe(); err != nil {
@@ -45,34 +45,42 @@ func (e *MRT) deviceConnected(entity spineapi.EntityRemoteInterface) {
 
 		// get measurement parameters
 		if _, err := measurement.RequestDescriptions(nil, nil); err != nil {
-			logging.Log().Error(err)
+			e.logRequestError(err)
 		}
 
 		if _, err := measurement.RequestConstraints(nil, nil); err != nil {
-			logging.Log().Error(err)
+			e.logRequestError(err)
 		}
 	}
 }
 
 // the measurement description data of a device was updated
-func (e *MRT) deviceMeasurementDescriptionDataUpdate(entity spineapi.EntityRemoteInterface) {
+func (e *Monitoring) deviceMeasurementDescriptionDataUpdate(entity spineapi.EntityRemoteInterface) {
 	if measurement, err := client.NewMeasurement(e.LocalEntity, entity); err == nil {
 		// measurement descriptions received, now get the data
 		if _, err := measurement.RequestData(nil, nil); err != nil {
-			logging.Log().Error("Error getting measurement list values:", err)
+			e.logRequestError("Error getting measurement list values:", err)
 		}
 	}
 }
 
 // the measurement data of a device was updated
-func (e *MRT) deviceMeasurementDataUpdate(payload spineapi.EventPayload) {
+func (e *Monitoring) deviceMeasurementDataUpdate(payload spineapi.EventPayload) {
 	if measurement, err := client.NewMeasurement(e.LocalEntity, payload.Entity); err == nil {
 		// Scenario 1
 		filter := model.MeasurementDescriptionDataType{
-			ScopeType: util.Ptr(model.ScopeTypeTypeRoomAirTemperature),
+			ScopeType: util.Ptr(e.scope),
 		}
 		if measurement.CheckEventPayloadDataForFilter(payload.Data, filter) && e.EventCB != nil {
-			e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateTemperature)
+			e.EventCB(payload.Ski, payload.Device, payload.Entity, e.temperatureEvent)
 		}
+	}
+}
+
+func (e *Monitoring) logRequestError(args ...any) {
+	if e.debugRequestErrors {
+		logging.Log().Debug(args...)
+	} else {
+		logging.Log().Error(args...)
 	}
 }

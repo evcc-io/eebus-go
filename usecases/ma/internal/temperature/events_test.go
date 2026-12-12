@@ -1,4 +1,4 @@
-package mdt
+package temperature
 
 import (
 	spineapi "github.com/evcc-io/spine-go/api"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *MaMDTSuite) Test_Events() {
+func (s *MonitoringSuite) Test_Events() {
 	payload := spineapi.EventPayload{
 		Entity: s.mockRemoteEntity,
 	}
@@ -39,13 +39,13 @@ func (s *MaMDTSuite) Test_Events() {
 	s.sut.HandleEvent(payload)
 }
 
-func (s *MaMDTSuite) Test_Failures() {
+func (s *MonitoringSuite) Test_Failures() {
 	s.sut.deviceConnected(s.mockRemoteEntity)
 
 	s.sut.deviceMeasurementDescriptionDataUpdate(s.mockRemoteEntity)
 }
 
-func (s *MaMDTSuite) Test_deviceMeasurementDataUpdate() {
+func (s *MonitoringSuite) Test_deviceMeasurementDataUpdate() {
 	payload := spineapi.EventPayload{
 		Ski:    remoteSki,
 		Device: s.remoteDevice,
@@ -58,7 +58,7 @@ func (s *MaMDTSuite) Test_deviceMeasurementDataUpdate() {
 		MeasurementDescriptionData: []model.MeasurementDescriptionDataType{
 			{
 				MeasurementId: util.Ptr(model.MeasurementIdType(0)),
-				ScopeType:     util.Ptr(model.ScopeTypeTypeDhwTemperature),
+				ScopeType:     util.Ptr(s.scope),
 			},
 		},
 	}

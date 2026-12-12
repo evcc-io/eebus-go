@@ -1,4 +1,4 @@
-package mot
+package temperature
 
 import (
 	"fmt"
@@ -20,14 +20,48 @@ import (
 	"github.com/stretchr/testify/suite"
 )
 
-func TestMaMOTSuite(t *testing.T) {
-	suite.Run(t, new(MaMOTSuite))
+func TestMonitoringSuite(t *testing.T) {
+	t.Run("mdt", func(t *testing.T) {
+		suite.Run(t, &MonitoringSuite{
+			useCaseName:        model.UseCaseNameTypeMonitoringOfDhwTemperature,
+			actorType:          model.UseCaseActorTypeDHWCircuit,
+			entityType:         model.EntityTypeTypeDHWCircuit,
+			commodity:          model.CommodityTypeTypeDomestichotwater,
+			scope:              model.ScopeTypeTypeDhwTemperature,
+			debugRequestErrors: true,
+		})
+	})
+	t.Run("mot", func(t *testing.T) {
+		suite.Run(t, &MonitoringSuite{
+			useCaseName: model.UseCaseNameTypeMonitoringOfOutdoorTemperature,
+			actorType:   model.UseCaseActorTypeOutdoorTemperatureSensor,
+			entityType:  model.EntityTypeTypeTemperatureSensor,
+			commodity:   model.CommodityTypeTypeAir,
+			scope:       model.ScopeTypeTypeOutsideAirTemperature,
+		})
+	})
+	t.Run("mrt", func(t *testing.T) {
+		suite.Run(t, &MonitoringSuite{
+			useCaseName: model.UseCaseNameTypeMonitoringOfRoomTemperature,
+			actorType:   model.UseCaseActorTypeHVACRoom,
+			entityType:  model.EntityTypeTypeHvacRoom,
+			commodity:   model.CommodityTypeTypeAir,
+			scope:       model.ScopeTypeTypeRoomAirTemperature,
+		})
+	})
 }
 
-type MaMOTSuite struct {
+type MonitoringSuite struct {
 	suite.Suite
 
-	sut *MOT
+	useCaseName        model.UseCaseNameType
+	actorType          model.UseCaseActorType
+	entityType         model.EntityTypeType
+	commodity          model.CommodityTypeType
+	scope              model.ScopeTypeType
+	debugRequestErrors bool
+
+	sut *Monitoring
 
 	service api.ServiceInterface
 
@@ -38,11 +72,11 @@ type MaMOTSuite struct {
 	eventCalled bool
 }
 
-func (s *MaMOTSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
+func (s *MonitoringSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
 	s.eventCalled = true
 }
 
-func (s *MaMOTSuite) BeforeTest(suiteName, testName string) {
+func (s *MonitoringSuite) BeforeTest(suiteName, testName string) {
 	s.eventCalled = false
 	cert, _ := cert.CreateCertificate("test", "test", "DE", "test")
 	configuration, _ := api.NewConfiguration(
@@ -72,17 +106,17 @@ func (s *MaMOTSuite) BeforeTest(suiteName, testName string) {
 	mockRemoteFeature.EXPECT().Operations().Return(nil).Maybe()
 
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
-	s.sut = NewMOT(localEntity, s.Event)
+	s.sut = New(localEntity, s.Event, s.useCaseName, s.actorType, s.entityType, s.commodity, s.scope, "support", "temperature", s.debugRequestErrors)
 	s.sut.AddFeatures()
 	s.sut.AddUseCase()
 
-	s.remoteDevice, s.monitoredEntity = setupDevices(s.service, s.T())
+	s.remoteDevice, s.monitoredEntity = setupDevices(s.service, s.entityType, s.T())
 }
 
 const remoteSki string = "testremoteski"
 
 func setupDevices(
-	eebusService api.ServiceInterface, t *testing.T) (
+	eebusService api.ServiceInterface, entityType model.EntityTypeType, t *testing.T) (
 	spineapi.DeviceRemoteInterface,
 	spineapi.EntityRemoteInterface) {
 	localDevice := eebusService.LocalDevice()
@@ -149,7 +183,7 @@ func setupDevices(
 						Device: util.Ptr(model.AddressDeviceType(remoteDeviceName)),
 						Entity: []model.AddressEntityType{1},
 					},
-					EntityType: util.Ptr(model.EntityTypeTypeTemperatureSensor),
+					EntityType: util.Ptr(entityType),
 				},
 			},
 		},
