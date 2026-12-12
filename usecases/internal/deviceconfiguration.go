@@ -64,6 +64,16 @@ func ConfigurationWriteRequiresApproval(msg *spineapi.Message, localEntity spine
 			}
 		}
 
+		// LPC-010/LPP-010: a negative failsafe active power limit has to be rejected
+		switch *description.KeyName {
+		case model.DeviceConfigurationKeyNameTypeFailsafeConsumptionActivePowerLimit,
+			model.DeviceConfigurationKeyNameTypeFailsafeProductionActivePowerLimit:
+			if deviceKeyValueData.Value != nil && deviceKeyValueData.Value.ScaledNumber != nil &&
+				deviceKeyValueData.Value.ScaledNumber.GetValue() < 0 {
+				return false, fmt.Errorf("failsafe limit has to be greater than or equal to zero")
+			}
+		}
+
 		approvalRequired = true
 	}
 	return approvalRequired, nil

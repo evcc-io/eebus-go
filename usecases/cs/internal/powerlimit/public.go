@@ -198,6 +198,10 @@ func (e *PowerLimit) FailsafeActivePowerLimit() (limit float64, isChangeable boo
 // set Failsafe limit for the consumed or produced active (real) power of the
 // Controllable System. This limit becomes activated in "init" state or "failsafe state".
 func (e *PowerLimit) SetFailsafeActivePowerLimit(value float64, changeable bool) error {
+	// LPC-010/LPP-010: failsafe limits are >= 0 in both directions
+	if value < 0 {
+		return errors.New("failsafe limit has to be greater than or equal to zero")
+	}
 	keyName := e.cfg.FailsafeLimitKey
 	keyValue := model.DeviceConfigurationKeyValueValueType{
 		ScaledNumber: model.NewScaledNumberType(value),
