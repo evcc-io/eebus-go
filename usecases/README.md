@@ -39,6 +39,7 @@ Actors:
   Use Cases:
   - `mpc`: Monitoring of Power Consumption
   - `mgcp`: Monitoring of Grid Connection Point
+  - `mob`: Monitoring of Battery
 
 - `mu`: Monitored Unit
 

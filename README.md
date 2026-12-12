@@ -28,6 +28,12 @@ HVAC use cases for the configuration or monitoring appliance, e.g. a CEM, which 
 
 Writes follow the specification: an operation mode is only written when the remote device marks it changeable. `features/client` adds the `Hvac` and `Setpoint` client features used by these use cases.
 
+Inverter use cases for the monitoring appliance, e.g. a CEM, which reads the data of a battery behind a hybrid or battery inverter:
+
+| Use case | Package | Remote actor | Functionality |
+|---|---|---|---|
+| Monitoring of Battery (MOB) | `usecases/ma/mob` | Battery | read the identification, operating state, state of charge, health and energy, usable capacity, DC power, current, voltage and energy, load cycle count, battery type, nominal capacity and charge/discharge power, maximum cycles per day and internal temperature |
+
 ## Introduction
 
 This library provides a foundation for implementing [EEBUS](https://eebus.org) use cases in [go](https://golang.org). It uses the SHIP implementation [ship-go](https://github.com/evcc-io/ship-go) and the SPINE implementation [spine-go](https://github.com/evcc-io/spine-go).
