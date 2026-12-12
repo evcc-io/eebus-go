@@ -150,10 +150,10 @@ func testLimit(t *testing.T, uc string, sign float64) {
 		require.Eventually(t, limitIs(cs, uc, want), wait, tick, "written limit at cs")
 		require.Eventually(t, limitIs(eg, uc, want), wait, tick, "written limit at eg")
 
-		// scenario 2: write failsafe
-		require.NoError(t, eg.WriteFailsafe(uc, sign*2500, 3*time.Hour))
-		require.Eventually(t, failsafeIs(cs, uc, sign*2500, 3*time.Hour), wait, tick, "written failsafe at cs")
-		require.Eventually(t, failsafeIs(eg, uc, sign*2500, 3*time.Hour), wait, tick, "written failsafe at eg")
+		// scenario 2: write failsafe, which is not negative for production either
+		require.NoError(t, eg.WriteFailsafe(uc, 2500, 3*time.Hour))
+		require.Eventually(t, failsafeIs(cs, uc, 2500, 3*time.Hour), wait, tick, "written failsafe at cs")
+		require.Eventually(t, failsafeIs(eg, uc, 2500, 3*time.Hour), wait, tick, "written failsafe at eg")
 
 		// scenario 3: heartbeat, both directions
 		require.Eventually(t, func() bool { return cs.HeartbeatOK(uc) }, wait, tick, "eg heartbeat at cs")

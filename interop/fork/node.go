@@ -168,7 +168,7 @@ func New(role string, port int) (*Node, error) {
 			n.csLPC.SetFailsafeDurationMinimum(2*time.Hour, true),
 			n.csLPP.SetProductionNominalMax(10000),
 			n.csLPP.SetProductionLimit(ucapi.LoadLimit{Value: -10000, IsChangeable: true}),
-			n.csLPP.SetFailsafeProductionActivePowerLimit(-4200, true),
+			n.csLPP.SetFailsafeProductionActivePowerLimit(4200, true),
 			n.csLPP.SetFailsafeDurationMinimum(2*time.Hour, true),
 		)
 	}
