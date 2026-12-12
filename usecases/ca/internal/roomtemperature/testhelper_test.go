@@ -1,4 +1,4 @@
-package crct
+package roomtemperature
 
 import (
 	"fmt"
@@ -20,14 +20,20 @@ import (
 	"github.com/stretchr/testify/suite"
 )
 
-func TestCaCRCTSuite(t *testing.T) {
-	suite.Run(t, new(CaCRCTSuite))
+func TestRoomTemperatureSuite(t *testing.T) {
+	t.Run("cooling", func(t *testing.T) {
+		suite.Run(t, &RoomTemperatureSuite{systemFunction: model.HvacSystemFunctionTypeTypeCooling})
+	})
+	t.Run("heating", func(t *testing.T) {
+		suite.Run(t, &RoomTemperatureSuite{systemFunction: model.HvacSystemFunctionTypeTypeHeating})
+	})
 }
 
-type CaCRCTSuite struct {
+type RoomTemperatureSuite struct {
 	suite.Suite
 
-	sut *CRCT
+	systemFunction model.HvacSystemFunctionTypeType
+	sut            *RoomTemperature
 
 	service api.ServiceInterface
 
@@ -39,11 +45,11 @@ type CaCRCTSuite struct {
 	sentMessages [][]byte
 }
 
-func (s *CaCRCTSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
+func (s *RoomTemperatureSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
 	s.eventCalled = true
 }
 
-func (s *CaCRCTSuite) BeforeTest(suiteName, testName string) {
+func (s *RoomTemperatureSuite) BeforeTest(suiteName, testName string) {
 	s.eventCalled = false
 	s.sentMessages = nil
 	cert, _ := cert.CreateCertificate("test", "test", "DE", "test")
@@ -74,7 +80,7 @@ func (s *CaCRCTSuite) BeforeTest(suiteName, testName string) {
 	mockRemoteFeature.EXPECT().Operations().Return(nil).Maybe()
 
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
-	s.sut = NewCRCT(localEntity, s.Event)
+	s.sut = New(localEntity, s.Event, model.UseCaseNameTypeConfigurationOfRoomCoolingTemperature, s.systemFunction, "support", "setpoints", "constraints")
 	_ = s.sut.AddFeatures()
 	s.sut.AddUseCase()
 

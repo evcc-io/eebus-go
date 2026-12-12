@@ -1,4 +1,4 @@
-package crct
+package roomtemperature
 
 import (
 	"github.com/evcc-io/eebus-go/api"
@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *CaCRCTSuite) Test_Setpoints() {
+func (s *RoomTemperatureSuite) Test_Setpoints() {
 	data, err := s.sut.Setpoints(s.mockRemoteEntity)
 	assert.NotNil(s.T(), err)
 	assert.Nil(s.T(), data)
@@ -34,7 +34,7 @@ func (s *CaCRCTSuite) Test_Setpoints() {
 	assert.True(s.T(), data[1].IsActive)
 }
 
-func (s *CaCRCTSuite) Test_SetpointConstraints() {
+func (s *RoomTemperatureSuite) Test_SetpointConstraints() {
 	data, err := s.sut.SetpointConstraints(s.mockRemoteEntity)
 	assert.NotNil(s.T(), err)
 	assert.Nil(s.T(), data)
@@ -55,7 +55,7 @@ func (s *CaCRCTSuite) Test_SetpointConstraints() {
 	assert.Equal(s.T(), 0.5, data[0].StepSize)
 }
 
-func (s *CaCRCTSuite) Test_WriteSetpoint() {
+func (s *RoomTemperatureSuite) Test_WriteSetpoint() {
 	_, err := s.sut.WriteSetpoint(s.mockRemoteEntity, ucapi.HvacOperationModeTypeEco, 19, nil)
 	assert.NotNil(s.T(), err)
 
@@ -85,7 +85,7 @@ func (s *CaCRCTSuite) Test_WriteSetpoint() {
 	assert.Nil(s.T(), err)
 }
 
-func (s *CaCRCTSuite) Test_WriteSetpoint_OutOfRange() {
+func (s *RoomTemperatureSuite) Test_WriteSetpoint_OutOfRange() {
 	s.addHvacData()
 	s.addSetpointData()
 
@@ -100,20 +100,20 @@ func (s *CaCRCTSuite) Test_WriteSetpoint_OutOfRange() {
 	assert.Nil(s.T(), err)
 }
 
-func (s *CaCRCTSuite) Test_WriteSetpoint_AmbiguousSystemFunction() {
+func (s *RoomTemperatureSuite) Test_WriteSetpoint_AmbiguousSystemFunction() {
 	s.addHvacData()
 
-	// two cooling system functions make the id ambiguous, so the write must fail
+	// two system functions make the id ambiguous, so the write must fail
 	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.hvacRoomEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
 	descData := &model.HvacSystemFunctionDescriptionListDataType{
 		HvacSystemFunctionDescriptionData: []model.HvacSystemFunctionDescriptionDataType{
 			{
 				SystemFunctionId:   util.Ptr(model.HvacSystemFunctionIdType(1)),
-				SystemFunctionType: util.Ptr(model.HvacSystemFunctionTypeTypeCooling),
+				SystemFunctionType: util.Ptr(s.systemFunction),
 			},
 			{
 				SystemFunctionId:   util.Ptr(model.HvacSystemFunctionIdType(2)),
-				SystemFunctionType: util.Ptr(model.HvacSystemFunctionTypeTypeCooling),
+				SystemFunctionType: util.Ptr(s.systemFunction),
 			},
 		},
 	}
@@ -124,7 +124,7 @@ func (s *CaCRCTSuite) Test_WriteSetpoint_AmbiguousSystemFunction() {
 	assert.NotNil(s.T(), err)
 }
 
-func (s *CaCRCTSuite) Test_WriteSetpoint_WriteNotAdvertised() {
+func (s *RoomTemperatureSuite) Test_WriteSetpoint_WriteNotAdvertised() {
 	s.addHvacData()
 
 	// re-advertise the setpoint list as read-only
@@ -141,7 +141,7 @@ func (s *CaCRCTSuite) Test_WriteSetpoint_WriteNotAdvertised() {
 	assert.ErrorIs(s.T(), err, api.ErrOperationOnFunctionNotSupported)
 }
 
-func (s *CaCRCTSuite) Test_Fahrenheit() {
+func (s *RoomTemperatureSuite) Test_Fahrenheit() {
 	s.addHvacData()
 	s.addSetpointDescriptions(model.UnitOfMeasurementTypedegF)
 
@@ -183,10 +183,10 @@ func (s *CaCRCTSuite) Test_Fahrenheit() {
 	assert.Equal(s.T(), 77.0, written.SetpointData[0].Value.GetValue())
 }
 
-func (s *CaCRCTSuite) Test_WriteSetpoint_SharedModeType() {
+func (s *RoomTemperatureSuite) Test_WriteSetpoint_SharedModeType() {
 	s.addHvacData()
 
-	// a second eco mode not related to cooling must not hide the cooling one
+	// a second eco mode not related to this system function must not hide its own
 	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.hvacRoomEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
 	modeData := &model.HvacOperationModeDescriptionListDataType{
 		HvacOperationModeDescriptionData: []model.HvacOperationModeDescriptionDataType{
@@ -207,7 +207,7 @@ func (s *CaCRCTSuite) Test_WriteSetpoint_SharedModeType() {
 	assert.Nil(s.T(), err)
 }
 
-func (s *CaCRCTSuite) Test_Setpoints_SharedSetpoint() {
+func (s *RoomTemperatureSuite) Test_Setpoints_SharedSetpoint() {
 	s.addHvacData()
 	s.addSetpointData()
 
@@ -236,7 +236,7 @@ func (s *CaCRCTSuite) Test_Setpoints_SharedSetpoint() {
 	assert.Equal(s.T(), []ucapi.HvacOperationModeType{ucapi.HvacOperationModeTypeEco, ucapi.HvacOperationModeTypeOn}, data[0].OperationModes)
 }
 
-func (s *CaCRCTSuite) Test_WriteSetpointForId_AutoOnly() {
+func (s *RoomTemperatureSuite) Test_WriteSetpointForId_AutoOnly() {
 	_, err := s.sut.WriteSetpointForId(s.mockRemoteEntity, 1, 19, nil)
 	assert.NotNil(s.T(), err)
 
@@ -281,14 +281,14 @@ func (s *CaCRCTSuite) Test_WriteSetpointForId_AutoOnly() {
 
 // helpers
 
-func (s *CaCRCTSuite) addHvacData() {
+func (s *RoomTemperatureSuite) addHvacData() {
 	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.hvacRoomEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
 
 	descData := &model.HvacSystemFunctionDescriptionListDataType{
 		HvacSystemFunctionDescriptionData: []model.HvacSystemFunctionDescriptionDataType{
 			{
 				SystemFunctionId:   util.Ptr(model.HvacSystemFunctionIdType(1)),
-				SystemFunctionType: util.Ptr(model.HvacSystemFunctionTypeTypeCooling),
+				SystemFunctionType: util.Ptr(s.systemFunction),
 			},
 		},
 	}
@@ -334,7 +334,7 @@ func (s *CaCRCTSuite) addHvacData() {
 	s.addSetpointDescriptions(model.UnitOfMeasurementTypedegC)
 }
 
-func (s *CaCRCTSuite) addSetpointDescriptions(unit model.UnitOfMeasurementType) {
+func (s *RoomTemperatureSuite) addSetpointDescriptions(unit model.UnitOfMeasurementType) {
 	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.hvacRoomEntity, model.FeatureTypeTypeSetpoint, model.RoleTypeServer)
 
 	descData := &model.SetpointDescriptionListDataType{
@@ -359,7 +359,7 @@ func (s *CaCRCTSuite) addSetpointDescriptions(unit model.UnitOfMeasurementType) 
 	assert.Nil(s.T(), fErr)
 }
 
-func (s *CaCRCTSuite) addSetpointData() {
+func (s *RoomTemperatureSuite) addSetpointData() {
 	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.hvacRoomEntity, model.FeatureTypeTypeSetpoint, model.RoleTypeServer)
 
 	spData := &model.SetpointListDataType{

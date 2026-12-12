@@ -1,4 +1,4 @@
-package crct
+package roomtemperature
 
 import (
 	"slices"
@@ -14,9 +14,9 @@ import (
 
 // Scenario 1
 
-// return the current room cooling temperature setpoints of the HVAC room entity in degC,
+// return the current room temperature setpoints of the HVAC room entity in degC,
 // returns ErrDataNotAvailable if no such data is (yet) available
-func (e *CRCT) Setpoints(entity spineapi.EntityRemoteInterface) ([]ucapi.Setpoint, error) {
+func (e *RoomTemperature) Setpoints(entity spineapi.EntityRemoteInterface) ([]ucapi.Setpoint, error) {
 	if !e.IsCompatibleEntityType(entity) {
 		return nil, api.ErrNoCompatibleEntity
 	}
@@ -70,9 +70,9 @@ func (e *CRCT) Setpoints(entity spineapi.EntityRemoteInterface) ([]ucapi.Setpoin
 	return setpoints, nil
 }
 
-// return the constraints for the room cooling temperature setpoints in degC,
+// return the constraints for the room temperature setpoints in degC,
 // returns ErrDataNotAvailable if no such data is (yet) available
-func (e *CRCT) SetpointConstraints(entity spineapi.EntityRemoteInterface) ([]ucapi.SetpointConstraints, error) {
+func (e *RoomTemperature) SetpointConstraints(entity spineapi.EntityRemoteInterface) ([]ucapi.SetpointConstraints, error) {
 	if !e.IsCompatibleEntityType(entity) {
 		return nil, api.ErrNoCompatibleEntity
 	}
@@ -122,12 +122,12 @@ func (e *CRCT) SetpointConstraints(entity spineapi.EntityRemoteInterface) ([]uca
 	return constraints, nil
 }
 
-// write the room cooling temperature setpoint in degree Celsius for a cooling
-// operation mode (on, off or eco), returns ErrNotSupported if it is not changeable.
+// write the room temperature setpoint in degree Celsius for an operation
+// mode (on, off or eco), returns ErrNotSupported if it is not changeable.
 //
 // The returned message counter and the resultCB let the caller observe the
 // device result: a non-zero ResultData.ErrorNumber signals a rejected write.
-func (e *CRCT) WriteSetpoint(
+func (e *RoomTemperature) WriteSetpoint(
 	entity spineapi.EntityRemoteInterface,
 	mode ucapi.HvacOperationModeType,
 	degC float64,
@@ -150,9 +150,9 @@ func (e *CRCT) WriteSetpoint(
 	return e.writeSetpoint(entity, setpointId, degC, resultCB)
 }
 
-// write the room cooling temperature setpoint in degree Celsius by setpoint id,
+// write the room temperature setpoint in degree Celsius by setpoint id,
 // e.g. for a setpoint only used by the auto mode
-func (e *CRCT) WriteSetpointForId(
+func (e *RoomTemperature) WriteSetpointForId(
 	entity spineapi.EntityRemoteInterface,
 	id uint,
 	degC float64,
@@ -175,7 +175,7 @@ func (e *CRCT) WriteSetpointForId(
 	return e.writeSetpoint(entity, setpointId, degC, resultCB)
 }
 
-func (e *CRCT) writeSetpoint(
+func (e *RoomTemperature) writeSetpoint(
 	entity spineapi.EntityRemoteInterface,
 	setpointId model.SetpointIdType,
 	degC float64,
@@ -241,8 +241,8 @@ func registerResultCallback(
 	}
 }
 
-// return the ids of the setpoints related to the cooling system function
-func (e *CRCT) setpointIds(entity spineapi.EntityRemoteInterface) ([]model.SetpointIdType, error) {
+// return the ids of the setpoints related to the system function
+func (e *RoomTemperature) setpointIds(entity spineapi.EntityRemoteInterface) ([]model.SetpointIdType, error) {
 	relations, err := e.setpointRelations(entity)
 	if err != nil {
 		return nil, err
@@ -265,8 +265,8 @@ func (e *CRCT) setpointIds(entity spineapi.EntityRemoteInterface) ([]model.Setpo
 	return ids, nil
 }
 
-// return the id of the setpoint related to the given cooling operation mode
-func (e *CRCT) setpointIdForMode(
+// return the id of the setpoint related to the given operation mode
+func (e *RoomTemperature) setpointIdForMode(
 	entity spineapi.EntityRemoteInterface,
 	mode ucapi.HvacOperationModeType,
 ) (model.SetpointIdType, error) {
@@ -303,7 +303,7 @@ func (e *CRCT) setpointIdForMode(
 }
 
 // return the types of the operation modes related to the given setpoint
-func (e *CRCT) operationModesForSetpoint(
+func (e *RoomTemperature) operationModesForSetpoint(
 	entity spineapi.EntityRemoteInterface,
 	id model.SetpointIdType,
 ) []ucapi.HvacOperationModeType {
@@ -337,8 +337,8 @@ func (e *CRCT) operationModesForSetpoint(
 	return modes
 }
 
-// return the setpoint relations of the cooling system function
-func (e *CRCT) setpointRelations(
+// return the setpoint relations of the system function
+func (e *RoomTemperature) setpointRelations(
 	entity spineapi.EntityRemoteInterface,
 ) ([]model.HvacSystemFunctionSetpointRelationDataType, error) {
 	hvac, err := client.NewHvac(e.LocalEntity, entity)
@@ -347,7 +347,7 @@ func (e *CRCT) setpointRelations(
 	}
 
 	descFilter := model.HvacSystemFunctionDescriptionDataType{
-		SystemFunctionType: util.Ptr(model.HvacSystemFunctionTypeTypeCooling),
+		SystemFunctionType: util.Ptr(e.systemFunction),
 	}
 	descriptions, err := hvac.GetHvacSystemFunctionDescriptionsForFilter(descFilter)
 	// fail closed on an ambiguous result so the wrong system function is never controlled
