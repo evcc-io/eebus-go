@@ -13,7 +13,7 @@ func (s *SystemFunctionSuite) Test_Events() {
 	}
 	s.sut.HandleEvent(payload)
 
-	payload.Entity = s.hvacRoomEntity
+	payload.Entity = s.remoteEntity
 	s.sut.HandleEvent(payload)
 
 	payload.EventType = spineapi.EventTypeEntityChange
@@ -39,8 +39,23 @@ func (s *SystemFunctionSuite) Test_Events() {
 	s.sut.HandleEvent(payload)
 }
 
+func (s *SystemFunctionSuite) Test_operationModeRelationDataUpdate() {
+	payload := spineapi.EventPayload{
+		Ski:        remoteSki,
+		Device:     s.remoteDevice,
+		Entity:     s.remoteEntity,
+		EventType:  spineapi.EventTypeDataChange,
+		ChangeType: spineapi.ElementChangeUpdate,
+		Data:       util.Ptr(model.HvacSystemFunctionOperationModeRelationListDataType{}),
+	}
+
+	// the relations may complete the operation modes after the system function data
+	s.sut.HandleEvent(payload)
+	assert.True(s.T(), s.eventCalled)
+}
+
 func (s *SystemFunctionSuite) Test_Failures() {
-	s.sut.hvacRoomConnected(s.mockRemoteEntity)
+	s.sut.entityConnected(s.mockRemoteEntity)
 
 	s.sut.hvacSystemFunctionDescriptionDataUpdate(s.mockRemoteEntity)
 }
@@ -48,7 +63,7 @@ func (s *SystemFunctionSuite) Test_Failures() {
 func (s *SystemFunctionSuite) Test_hvacSystemFunctionDataUpdate() {
 	payload := spineapi.EventPayload{
 		Ski:    remoteSki,
-		Entity: s.hvacRoomEntity,
+		Entity: s.remoteEntity,
 	}
 	s.sut.hvacSystemFunctionDataUpdate(payload)
 	assert.False(s.T(), s.eventCalled)

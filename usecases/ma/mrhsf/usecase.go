@@ -29,6 +29,7 @@ func NewMRHSF(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEvent
 			model.HvacSystemFunctionTypeTypeHeating,
 			UseCaseSupportUpdate,
 			DataUpdateOperationMode,
+			nil,
 		),
 	}
 }
