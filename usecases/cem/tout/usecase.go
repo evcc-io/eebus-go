@@ -17,9 +17,9 @@ import (
 )
 
 const (
-	maxTiers      = 5 // [TOUT-003]: SHALL support 3, SHOULD support 5 tiers
-	maxBoundaries = 1 // Table 20 maxBoundariesPerTier
-	maxIncentives = 1 // Table 20 maxIncentivesPerTier
+	maxTiers      = 5          // [TOUT-003]: SHALL support 3, SHOULD support 5 tiers
+	maxBoundaries = 1          // Table 20 maxBoundariesPerTier
+	maxIncentives = 1          // Table 20 maxIncentivesPerTier
 	maxSlots      = 7 * 24 * 4 // the spec gives no value, allow 7 days of 15 minute slots
 )
 
