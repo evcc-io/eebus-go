@@ -23,12 +23,11 @@ import (
 func TestMonitoringSuite(t *testing.T) {
 	t.Run("mdt", func(t *testing.T) {
 		suite.Run(t, &MonitoringSuite{
-			useCaseName:        model.UseCaseNameTypeMonitoringOfDhwTemperature,
-			actorType:          model.UseCaseActorTypeDHWCircuit,
-			entityType:         model.EntityTypeTypeDHWCircuit,
-			commodity:          model.CommodityTypeTypeDomestichotwater,
-			scope:              model.ScopeTypeTypeDhwTemperature,
-			debugRequestErrors: true,
+			useCaseName: model.UseCaseNameTypeMonitoringOfDhwTemperature,
+			actorType:   model.UseCaseActorTypeDHWCircuit,
+			entityType:  model.EntityTypeTypeDHWCircuit,
+			commodity:   model.CommodityTypeTypeDomestichotwater,
+			scope:       model.ScopeTypeTypeDhwTemperature,
 		})
 	})
 	t.Run("mot", func(t *testing.T) {
@@ -54,12 +53,11 @@ func TestMonitoringSuite(t *testing.T) {
 type MonitoringSuite struct {
 	suite.Suite
 
-	useCaseName        model.UseCaseNameType
-	actorType          model.UseCaseActorType
-	entityType         model.EntityTypeType
-	commodity          model.CommodityTypeType
-	scope              model.ScopeTypeType
-	debugRequestErrors bool
+	useCaseName model.UseCaseNameType
+	actorType   model.UseCaseActorType
+	entityType  model.EntityTypeType
+	commodity   model.CommodityTypeType
+	scope       model.ScopeTypeType
 
 	sut *Monitoring
 
@@ -108,7 +106,7 @@ func (s *MonitoringSuite) BeforeTest(suiteName, testName string) {
 	mockRemoteFeature.EXPECT().Operations().Return(nil).Maybe()
 
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
-	s.sut = New(localEntity, s.Event, s.useCaseName, s.actorType, s.entityType, s.commodity, s.scope, "support", "temperature", s.debugRequestErrors)
+	s.sut = New(localEntity, s.Event, s.useCaseName, s.actorType, s.entityType, s.commodity, s.scope, "support", "temperature")
 	s.sut.AddFeatures()
 	s.sut.AddUseCase()
 

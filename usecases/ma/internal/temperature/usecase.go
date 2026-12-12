@@ -17,9 +17,6 @@ type Monitoring struct {
 	commodity        model.CommodityTypeType
 	scope            model.ScopeTypeType
 	temperatureEvent api.EventType
-
-	// MDT logs failed measurement requests at debug level, MOT and MRT at error level
-	debugRequestErrors bool
 }
 
 func New(
@@ -31,7 +28,6 @@ func New(
 	commodity model.CommodityTypeType,
 	scope model.ScopeTypeType,
 	useCaseSupportEvent, temperatureEvent api.EventType,
-	debugRequestErrors bool,
 ) *Monitoring {
 	validActorTypes := []model.UseCaseActorType{actorType}
 	validEntityTypes := []model.EntityTypeType{entityType}
@@ -57,11 +53,10 @@ func New(
 		false)
 
 	uc := &Monitoring{
-		UseCaseBase:        usecase,
-		commodity:          commodity,
-		scope:              scope,
-		temperatureEvent:   temperatureEvent,
-		debugRequestErrors: debugRequestErrors,
+		UseCaseBase:      usecase,
+		commodity:        commodity,
+		scope:            scope,
+		temperatureEvent: temperatureEvent,
 	}
 
 	_ = localEntity.Device().Events().Subscribe(uc)

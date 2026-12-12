@@ -32,7 +32,6 @@ func NewMRT(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCa
 			model.ScopeTypeTypeRoomAirTemperature,
 			UseCaseSupportUpdate,
 			DataUpdateTemperature,
-			false,
 		),
 	}
 }

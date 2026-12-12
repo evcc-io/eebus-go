@@ -32,7 +32,6 @@ func NewMDT(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCa
 			model.ScopeTypeTypeDhwTemperature,
 			UseCaseSupportUpdate,
 			DataUpdateTemperature,
-			true,
 		),
 	}
 }

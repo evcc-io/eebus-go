@@ -32,7 +32,6 @@ func NewMOT(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCa
 			model.ScopeTypeTypeOutsideAirTemperature,
 			UseCaseSupportUpdate,
 			DataUpdateTemperature,
-			false,
 		),
 	}
 }

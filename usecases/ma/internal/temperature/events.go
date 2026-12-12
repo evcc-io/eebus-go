@@ -45,11 +45,11 @@ func (e *Monitoring) deviceConnected(entity spineapi.EntityRemoteInterface) {
 
 		// get measurement parameters
 		if _, err := measurement.RequestDescriptions(nil, nil); err != nil {
-			e.logRequestError(err)
+			logging.Log().Debug(err)
 		}
 
 		if _, err := measurement.RequestConstraints(nil, nil); err != nil {
-			e.logRequestError(err)
+			logging.Log().Debug(err)
 		}
 	}
 }
@@ -59,7 +59,7 @@ func (e *Monitoring) deviceMeasurementDescriptionDataUpdate(entity spineapi.Enti
 	if measurement, err := client.NewMeasurement(e.LocalEntity, entity); err == nil {
 		// measurement descriptions received, now get the data
 		if _, err := measurement.RequestData(nil, nil); err != nil {
-			e.logRequestError("Error getting measurement list values:", err)
+			logging.Log().Debug("Error getting measurement list values:", err)
 		}
 	}
 }
@@ -74,13 +74,5 @@ func (e *Monitoring) deviceMeasurementDataUpdate(payload spineapi.EventPayload) 
 		if measurement.CheckEventPayloadDataForFilter(payload.Data, filter) && e.EventCB != nil {
 			e.EventCB(payload.Ski, payload.Device, payload.Entity, e.temperatureEvent)
 		}
-	}
-}
-
-func (e *Monitoring) logRequestError(args ...any) {
-	if e.debugRequestErrors {
-		logging.Log().Debug(args...)
-	} else {
-		logging.Log().Error(args...)
 	}
 }
