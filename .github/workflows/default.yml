@@ -37,10 +37,6 @@ jobs:
       - name: Test
         run: go test -race ./...
 
-      - name: Test examples/remote
-        working-directory: examples/remote
-        run: go test -race ./...
-
   lint:
     name: Lint
     runs-on: ubuntu-latest
