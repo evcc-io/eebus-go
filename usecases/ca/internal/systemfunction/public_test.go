@@ -1,4 +1,4 @@
-package crhsf
+package systemfunction
 
 import (
 	"github.com/evcc-io/eebus-go/api"
@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *CaCRHSFSuite) Test_OperationModes() {
+func (s *SystemFunctionSuite) Test_OperationModes() {
 	data, err := s.sut.OperationModes(s.mockRemoteEntity)
 	assert.NotNil(s.T(), err)
 	assert.Nil(s.T(), data)
@@ -25,7 +25,7 @@ func (s *CaCRHSFSuite) Test_OperationModes() {
 	assert.Equal(s.T(), ucapi.HvacOperationModeTypeAuto, data[0])
 }
 
-func (s *CaCRHSFSuite) Test_CurrentOperationMode() {
+func (s *SystemFunctionSuite) Test_CurrentOperationMode() {
 	data, err := s.sut.CurrentOperationMode(s.mockRemoteEntity)
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), ucapi.HvacOperationModeType(""), data)
@@ -41,7 +41,7 @@ func (s *CaCRHSFSuite) Test_CurrentOperationMode() {
 	assert.Equal(s.T(), ucapi.HvacOperationModeTypeEco, data)
 }
 
-func (s *CaCRHSFSuite) Test_WriteOperationMode() {
+func (s *SystemFunctionSuite) Test_WriteOperationMode() {
 	_, err := s.sut.WriteOperationMode(s.mockRemoteEntity, ucapi.HvacOperationModeTypeOn, nil)
 	assert.NotNil(s.T(), err)
 
@@ -58,14 +58,14 @@ func (s *CaCRHSFSuite) Test_WriteOperationMode() {
 	assert.NotNil(s.T(), err)
 }
 
-func (s *CaCRHSFSuite) Test_WriteOperationMode_NotChangeable() {
+func (s *SystemFunctionSuite) Test_WriteOperationMode_NotChangeable() {
 	s.addHvacData(util.Ptr(false))
 
 	_, err := s.sut.WriteOperationMode(s.hvacRoomEntity, ucapi.HvacOperationModeTypeOn, nil)
 	assert.ErrorIs(s.T(), err, api.ErrNotSupported)
 }
 
-func (s *CaCRHSFSuite) Test_WriteOperationMode_ChangeabilityOmitted() {
+func (s *SystemFunctionSuite) Test_WriteOperationMode_ChangeabilityOmitted() {
 	// an absent changeability flag forbids the write
 	s.addHvacData(nil)
 
@@ -73,10 +73,10 @@ func (s *CaCRHSFSuite) Test_WriteOperationMode_ChangeabilityOmitted() {
 	assert.ErrorIs(s.T(), err, api.ErrNotSupported)
 }
 
-func (s *CaCRHSFSuite) Test_WriteOperationMode_UnrelatedMode() {
+func (s *SystemFunctionSuite) Test_WriteOperationMode_UnrelatedMode() {
 	s.addHvacData(util.Ptr(true))
 
-	// add a mode that exists globally but is not related to the heating function
+	// add a mode that exists globally but is not related to the system function
 	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.hvacRoomEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
 	modeData := &model.HvacOperationModeDescriptionListDataType{
 		HvacOperationModeDescriptionData: []model.HvacOperationModeDescriptionDataType{
@@ -106,20 +106,20 @@ func (s *CaCRHSFSuite) Test_WriteOperationMode_UnrelatedMode() {
 	assert.NotNil(s.T(), err)
 }
 
-func (s *CaCRHSFSuite) Test_WriteOperationMode_AmbiguousSystemFunction() {
+func (s *SystemFunctionSuite) Test_WriteOperationMode_AmbiguousSystemFunction() {
 	s.addHvacData(util.Ptr(true))
 
-	// two heating system functions make the id ambiguous, so the write must fail
+	// two matching system functions make the id ambiguous, so the write must fail
 	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.hvacRoomEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
 	descData := &model.HvacSystemFunctionDescriptionListDataType{
 		HvacSystemFunctionDescriptionData: []model.HvacSystemFunctionDescriptionDataType{
 			{
 				SystemFunctionId:   util.Ptr(model.HvacSystemFunctionIdType(1)),
-				SystemFunctionType: util.Ptr(model.HvacSystemFunctionTypeTypeHeating),
+				SystemFunctionType: util.Ptr(s.systemFunction),
 			},
 			{
 				SystemFunctionId:   util.Ptr(model.HvacSystemFunctionIdType(2)),
-				SystemFunctionType: util.Ptr(model.HvacSystemFunctionTypeTypeHeating),
+				SystemFunctionType: util.Ptr(s.systemFunction),
 			},
 		},
 	}
@@ -130,7 +130,7 @@ func (s *CaCRHSFSuite) Test_WriteOperationMode_AmbiguousSystemFunction() {
 	assert.NotNil(s.T(), err)
 }
 
-func (s *CaCRHSFSuite) Test_WriteOperationMode_WriteNotAdvertised() {
+func (s *SystemFunctionSuite) Test_WriteOperationMode_WriteNotAdvertised() {
 	s.addHvacData(util.Ptr(true))
 
 	// re-advertise the system-function list as read-only
@@ -149,14 +149,14 @@ func (s *CaCRHSFSuite) Test_WriteOperationMode_WriteNotAdvertised() {
 
 // helpers
 
-func (s *CaCRHSFSuite) addHvacData(isChangeable *bool) {
+func (s *SystemFunctionSuite) addHvacData(isChangeable *bool) {
 	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.hvacRoomEntity, model.FeatureTypeTypeHvac, model.RoleTypeServer)
 
 	descData := &model.HvacSystemFunctionDescriptionListDataType{
 		HvacSystemFunctionDescriptionData: []model.HvacSystemFunctionDescriptionDataType{
 			{
 				SystemFunctionId:   util.Ptr(model.HvacSystemFunctionIdType(1)),
-				SystemFunctionType: util.Ptr(model.HvacSystemFunctionTypeTypeHeating),
+				SystemFunctionType: util.Ptr(s.systemFunction),
 			},
 		},
 	}
