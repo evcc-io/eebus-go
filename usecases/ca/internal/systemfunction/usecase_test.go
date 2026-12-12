@@ -1,15 +1,15 @@
-package crcsf
+package systemfunction
 
 import (
 	"github.com/evcc-io/spine-go/model"
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *CaCRCSFSuite) Test_UpdateUseCaseAvailability() {
+func (s *SystemFunctionSuite) Test_UpdateUseCaseAvailability() {
 	s.sut.UpdateUseCaseAvailability(true)
 }
 
-func (s *CaCRCSFSuite) Test_AddFeatures_GenericClient() {
+func (s *SystemFunctionSuite) Test_AddFeatures_GenericClient() {
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
 	assert.NotNil(s.T(), localEntity.FeatureOfTypeAndRole(model.FeatureTypeTypeGeneric, model.RoleTypeClient))
 

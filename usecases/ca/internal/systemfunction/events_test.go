@@ -1,4 +1,4 @@
-package crcsf
+package systemfunction
 
 import (
 	spineapi "github.com/evcc-io/spine-go/api"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *CaCRCSFSuite) Test_Events() {
+func (s *SystemFunctionSuite) Test_Events() {
 	payload := spineapi.EventPayload{
 		Entity: s.mockRemoteEntity,
 	}
@@ -39,13 +39,13 @@ func (s *CaCRCSFSuite) Test_Events() {
 	s.sut.HandleEvent(payload)
 }
 
-func (s *CaCRCSFSuite) Test_Failures() {
+func (s *SystemFunctionSuite) Test_Failures() {
 	s.sut.hvacRoomConnected(s.mockRemoteEntity)
 
 	s.sut.hvacSystemFunctionDescriptionDataUpdate(s.mockRemoteEntity)
 }
 
-func (s *CaCRCSFSuite) Test_hvacSystemFunctionDataUpdate() {
+func (s *SystemFunctionSuite) Test_hvacSystemFunctionDataUpdate() {
 	payload := spineapi.EventPayload{
 		Ski:    remoteSki,
 		Entity: s.hvacRoomEntity,

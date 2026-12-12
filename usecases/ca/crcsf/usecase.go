@@ -1,17 +1,15 @@
 package crcsf
 
 import (
-	"errors"
-
 	"github.com/evcc-io/eebus-go/api"
 	ucapi "github.com/evcc-io/eebus-go/usecases/api"
-	usecase "github.com/evcc-io/eebus-go/usecases/usecase"
+	"github.com/evcc-io/eebus-go/usecases/ca/internal/systemfunction"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
 )
 
 type CRCSF struct {
-	*usecase.UseCaseBase
+	*systemfunction.SystemFunction
 }
 
 var _ ucapi.CaCRCSFInterface = (*CRCSF)(nil)
@@ -23,48 +21,14 @@ var _ ucapi.CaCRCSFInterface = (*CRCSF)(nil)
 //   - localEntity: The local entity which should support the use case
 //   - eventCB: The callback to be called when an event is triggered (optional, can be nil)
 func NewCRCSF(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCallback) *CRCSF {
-	validActorTypes := []model.UseCaseActorType{model.UseCaseActorTypeHVACRoom}
-	validEntityTypes := []model.EntityTypeType{model.EntityTypeTypeHvacRoom}
-	useCaseScenarios := []api.UseCaseScenario{
-		{
-			Scenario:       model.UseCaseScenarioSupportType(1),
-			Mandatory:      true,
-			ServerFeatures: []model.FeatureTypeType{model.FeatureTypeTypeHvac},
-		},
+	return &CRCSF{
+		SystemFunction: systemfunction.New(
+			localEntity,
+			eventCB,
+			model.UseCaseNameTypeConfigurationOfRoomCoolingSystemFunction,
+			model.HvacSystemFunctionTypeTypeCooling,
+			UseCaseSupportUpdate,
+			DataUpdateOperationMode,
+		),
 	}
-
-	usecase := usecase.NewUseCaseBase(
-		localEntity,
-		model.UseCaseActorTypeConfigurationAppliance,
-		model.UseCaseNameTypeConfigurationOfRoomCoolingSystemFunction,
-		"1.0.0",
-		"release",
-		useCaseScenarios,
-		eventCB,
-		UseCaseSupportUpdate,
-		validActorTypes,
-		validEntityTypes,
-		false)
-
-	uc := &CRCSF{
-		UseCaseBase: usecase,
-	}
-
-	_ = localEntity.Device().Events().Subscribe(uc)
-
-	return uc
-}
-
-func (e *CRCSF) AddFeatures() error {
-	// client features
-	var clientFeatures = []model.FeatureTypeType{
-		model.FeatureTypeTypeGeneric,
-	}
-	for _, feature := range clientFeatures {
-		if f := e.LocalEntity.GetOrAddFeature(feature, model.RoleTypeClient); f == nil {
-			return errors.New("could not add feature: " + string(feature))
-		}
-	}
-
-	return nil
 }

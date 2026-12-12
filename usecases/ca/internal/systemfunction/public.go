@@ -1,4 +1,4 @@
-package crhsf
+package systemfunction
 
 import (
 	"github.com/evcc-io/eebus-go/api"
@@ -12,9 +12,9 @@ import (
 
 // Scenario 1
 
-// return the heating operation modes supported by the HVAC room,
+// return the operation modes supported by the HVAC room,
 // returns ErrDataNotAvailable if no such data is (yet) available
-func (e *CRHSF) OperationModes(entity spineapi.EntityRemoteInterface) ([]ucapi.HvacOperationModeType, error) {
+func (e *SystemFunction) OperationModes(entity spineapi.EntityRemoteInterface) ([]ucapi.HvacOperationModeType, error) {
 	if !e.IsCompatibleEntityType(entity) {
 		return nil, api.ErrNoCompatibleEntity
 	}
@@ -56,9 +56,9 @@ func (e *CRHSF) OperationModes(entity spineapi.EntityRemoteInterface) ([]ucapi.H
 	return modes, nil
 }
 
-// return the current heating operation mode of the HVAC room,
+// return the current operation mode of the HVAC room,
 // returns ErrDataNotAvailable if no such data is (yet) available
-func (e *CRHSF) CurrentOperationMode(entity spineapi.EntityRemoteInterface) (ucapi.HvacOperationModeType, error) {
+func (e *SystemFunction) CurrentOperationMode(entity spineapi.EntityRemoteInterface) (ucapi.HvacOperationModeType, error) {
 	if !e.IsCompatibleEntityType(entity) {
 		return "", api.ErrNoCompatibleEntity
 	}
@@ -86,12 +86,12 @@ func (e *CRHSF) CurrentOperationMode(entity spineapi.EntityRemoteInterface) (uca
 	return ucapi.HvacOperationModeType(*description.OperationModeType), nil
 }
 
-// set the heating operation mode of the HVAC room,
+// set the operation mode of the HVAC room,
 // returns ErrNotSupported if the operation mode is not changeable or not supported.
 //
 // The returned message counter and the resultCB let the caller observe the
 // device result: a non-zero ResultData.ErrorNumber signals a rejected write.
-func (e *CRHSF) WriteOperationMode(
+func (e *SystemFunction) WriteOperationMode(
 	entity spineapi.EntityRemoteInterface,
 	mode ucapi.HvacOperationModeType,
 	resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType),
@@ -120,7 +120,7 @@ func (e *CRHSF) WriteOperationMode(
 		return nil, api.ErrNotSupported
 	}
 
-	// resolve the requested mode through the room-heating system-function
+	// resolve the requested mode through the system-function
 	// relation, so a mode that exists globally but is not related is rejected
 	relationFilter := model.HvacSystemFunctionOperationModeRelationDataType{
 		SystemFunctionId: &systemFunctionId,
@@ -165,7 +165,7 @@ func (e *CRHSF) WriteOperationMode(
 
 // register a response callback that surfaces the device result of a write to
 // the caller, so a non-zero ResultData.ErrorNumber can be treated as a rejection
-func (e *CRHSF) registerResultCallback(
+func (e *SystemFunction) registerResultCallback(
 	hvac *client.Hvac,
 	msgCounter *model.MsgCounterType,
 	resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType),
@@ -184,16 +184,16 @@ func (e *CRHSF) registerResultCallback(
 	}
 }
 
-// return the id of the heating system function of the HVAC room,
+// return the id of the system function of the HVAC room,
 // returns ErrDataNotAvailable unless exactly one matching system function exists
-func (e *CRHSF) systemFunctionId(entity spineapi.EntityRemoteInterface) (model.HvacSystemFunctionIdType, error) {
+func (e *SystemFunction) systemFunctionId(entity spineapi.EntityRemoteInterface) (model.HvacSystemFunctionIdType, error) {
 	hvac, err := client.NewHvac(e.LocalEntity, entity)
 	if err != nil {
 		return 0, err
 	}
 
 	descFilter := model.HvacSystemFunctionDescriptionDataType{
-		SystemFunctionType: util.Ptr(model.HvacSystemFunctionTypeTypeHeating),
+		SystemFunctionType: util.Ptr(e.systemFunction),
 	}
 	descriptions, err := hvac.GetHvacSystemFunctionDescriptionsForFilter(descFilter)
 	// fail closed on an ambiguous result so the wrong system function is never controlled
