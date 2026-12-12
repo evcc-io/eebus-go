@@ -14,6 +14,7 @@ Actors:
   - `evsoc`: EV State Of Charge
   - `opev`: Overload Protection by EV Charging Current Curtailment
   - `oscev`: Optimization of Self-Consumption During EV Charging
+  - `poen`: Power Envelope
   - `vabd`: Visualization of Aggregated Battery Data
   - `vapd`: Visualization of Aggregated Photovoltaic Data
 
