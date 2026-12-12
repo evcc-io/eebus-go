@@ -1,4 +1,4 @@
-package oscev
+package evlimit
 
 import (
 	spineapi "github.com/evcc-io/spine-go/api"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *CemOSCEVSuite) Test_Events() {
+func (s *EVLimitSuite) Test_Events() {
 	payload := spineapi.EventPayload{
 		Entity: s.mockRemoteEntity,
 	}
@@ -32,6 +32,9 @@ func (s *CemOSCEVSuite) Test_Events() {
 	payload.Data = util.Ptr(model.ElectricalConnectionPermittedValueSetListDataType{})
 	s.sut.HandleEvent(payload)
 
+	payload.Data = util.Ptr(model.LoadControlLimitDescriptionListDataType{})
+	s.sut.HandleEvent(payload)
+
 	payload.Data = util.Ptr(model.LoadControlLimitListDataType{})
 	s.sut.HandleEvent(payload)
 
@@ -39,7 +42,13 @@ func (s *CemOSCEVSuite) Test_Events() {
 	s.sut.HandleEvent(payload)
 }
 
-func (s *CemOSCEVSuite) Test_evElectricalPermittedValuesUpdate() {
+func (s *EVLimitSuite) Test_Failures() {
+	s.sut.evConnected(s.mockRemoteEntity)
+
+	s.sut.evLoadControlLimitDescriptionDataUpdate(s.mockRemoteEntity)
+}
+
+func (s *EVLimitSuite) Test_evElectricalPermittedValuesUpdate() {
 	payload := spineapi.EventPayload{
 		Ski:    remoteSki,
 		Device: s.remoteDevice,
@@ -118,7 +127,7 @@ func (s *CemOSCEVSuite) Test_evElectricalPermittedValuesUpdate() {
 	assert.True(s.T(), s.eventCalled)
 }
 
-func (s *CemOSCEVSuite) Test_evLoadControlLimitDataUpdate() {
+func (s *EVLimitSuite) Test_evLoadControlLimitDataUpdate() {
 	payload := spineapi.EventPayload{
 		Ski:    remoteSki,
 		Device: s.remoteDevice,
@@ -135,9 +144,9 @@ func (s *CemOSCEVSuite) Test_evLoadControlLimitDataUpdate() {
 		LoadControlLimitDescriptionData: []model.LoadControlLimitDescriptionDataType{
 			{
 				LimitId:       util.Ptr(model.LoadControlLimitIdType(0)),
-				LimitCategory: util.Ptr(model.LoadControlCategoryTypeRecommendation),
 				LimitType:     util.Ptr(model.LoadControlLimitTypeTypeMaxValueLimit),
-				ScopeType:     util.Ptr(model.ScopeTypeTypeSelfConsumption),
+				LimitCategory: util.Ptr(s.category),
+				ScopeType:     util.Ptr(s.scope),
 			},
 		},
 	}
