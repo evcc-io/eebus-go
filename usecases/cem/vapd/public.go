@@ -3,6 +3,7 @@ package vapd
 import (
 	"github.com/evcc-io/eebus-go/api"
 	"github.com/evcc-io/eebus-go/features/client"
+	"github.com/evcc-io/eebus-go/usecases/cem/internal/inverter"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
 	"github.com/evcc-io/spine-go/util"
@@ -24,7 +25,7 @@ func (e *VAPD) Power(entity spineapi.EntityRemoteInterface) (float64, error) {
 		CommodityType:   util.Ptr(model.CommodityTypeTypeElectricity),
 		ScopeType:       util.Ptr(model.ScopeTypeTypeACPowerTotal),
 	}
-	return e.getValuesFoFilter(entity, filter)
+	return inverter.MeasurementValue(e.LocalEntity, entity, filter)
 }
 
 // return the nominal photovoltaic peak power (W)
@@ -78,27 +79,5 @@ func (e *VAPD) PVYieldTotal(entity spineapi.EntityRemoteInterface) (float64, err
 		CommodityType:   util.Ptr(model.CommodityTypeTypeElectricity),
 		ScopeType:       util.Ptr(model.ScopeTypeTypeACYieldTotal),
 	}
-	return e.getValuesFoFilter(entity, filter)
-}
-
-// helper
-
-func (e *VAPD) getValuesFoFilter(
-	entity spineapi.EntityRemoteInterface,
-	filter model.MeasurementDescriptionDataType,
-) (float64, error) {
-	if entity == nil {
-		return 0, api.ErrDeviceDisconnected
-	}
-
-	measurementF, err := client.NewMeasurement(e.LocalEntity, entity)
-	if err != nil {
-		return 0, api.ErrFunctionNotSupported
-	}
-
-	result, err := measurementF.GetDataForFilter(filter)
-	if err != nil || len(result) == 0 || result[0].Value == nil {
-		return 0, api.ErrDataNotAvailable
-	}
-	return result[0].Value.GetValue(), nil
+	return inverter.MeasurementValue(e.LocalEntity, entity, filter)
 }
