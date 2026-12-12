@@ -28,6 +28,14 @@ HVAC use cases for the configuration or monitoring appliance, e.g. a CEM, which 
 
 Writes follow the specification: an operation mode is only written when the remote device marks it changeable. `features/client` adds the `Hvac` and `Setpoint` client features used by these use cases.
 
+Grid use cases for the CEM, which receives tariffs from the energy service provider and the grid operator:
+
+| Use case | Package | Remote actor | Functionality |
+|---|---|---|---|
+| Time of Use Tariff (TOUT) | `usecases/cem/tout` | Energy Broker, Transmission Broker | receive and validate incentive tables with the price of energy and the transmission fee for consumption and production, request a tariff update |
+
+`features/server` adds the `IncentiveTable` server feature used by this use case.
+
 ## Introduction
 
 This library provides a foundation for implementing [EEBUS](https://eebus.org) use cases in [go](https://golang.org). It uses the SHIP implementation [ship-go](https://github.com/evcc-io/ship-go) and the SPINE implementation [spine-go](https://github.com/evcc-io/spine-go).
