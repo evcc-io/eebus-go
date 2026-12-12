@@ -28,6 +28,14 @@ HVAC use cases for the configuration or monitoring appliance, e.g. a CEM, which 
 
 Writes follow the specification: an operation mode is only written when the remote device marks it changeable. `features/client` adds the `Hvac` and `Setpoint` client features used by these use cases.
 
+E-Mobility use cases for the Energy Broker, e.g. a CEM:
+
+| Use case | Package | Remote actor | Functionality |
+|---|---|---|---|
+| EV Charging Summary (EVCS) | `usecases/cem/evcs` | EVSE | report a charging summary request, write the charged energy, its cost and the grid and self-produced shares |
+
+`features/client` adds the `Bill` client feature used by this use case.
+
 ## Introduction
 
 This library provides a foundation for implementing [EEBUS](https://eebus.org) use cases in [go](https://golang.org). It uses the SHIP implementation [ship-go](https://github.com/evcc-io/ship-go) and the SPINE implementation [spine-go](https://github.com/evcc-io/spine-go).
