@@ -1,4 +1,4 @@
-package lpp
+package powerlimit
 
 import (
 	"errors"
@@ -14,7 +14,7 @@ import (
 
 // Scenario 1
 
-// return the current production limit data
+// return the current loadcontrol limit data
 //
 // return values:
 //   - limit: load limit data
@@ -22,7 +22,7 @@ import (
 // possible errors:
 //   - ErrDataNotAvailable if no such limit is (yet) available
 //   - and others
-func (e *LPP) ProductionLimit() (limit ucapi.LoadLimit, resultErr error) {
+func (e *PowerLimit) Limit() (limit ucapi.LoadLimit, resultErr error) {
 	limit = ucapi.LoadLimit{
 		Value:        0.0,
 		IsChangeable: false,
@@ -56,8 +56,7 @@ func (e *LPP) ProductionLimit() (limit ucapi.LoadLimit, resultErr error) {
 		if duration, err := value.TimePeriod.GetDuration(); err == nil {
 			limit.Duration = duration
 			if limit.Duration == 0 {
-				// according to EEBus UC Implementation Guideline for LPC v1.0.0 section 2.2 item 1
-				// no IG exists for LPP at the moment, we assume the same should be valid here as well
+				// according to EEBus UC Implementation Guideline for LPC v1.0.0 section 2.2 item 1, assumed to apply to LPP as well
 				limit.IsActive = false
 			}
 		}
@@ -66,8 +65,8 @@ func (e *LPP) ProductionLimit() (limit ucapi.LoadLimit, resultErr error) {
 	return limit, nil
 }
 
-// set the current production limit data
-func (e *LPP) SetProductionLimit(limit ucapi.LoadLimit) (resultErr error) {
+// set the current loadcontrol limit data
+func (e *PowerLimit) SetLimit(limit ucapi.LoadLimit) (resultErr error) {
 	loadControlf, limidId, err := e.loadControlServerAndLimitId()
 	if err != nil {
 		return err
@@ -85,7 +84,6 @@ func (e *LPP) SetProductionLimit(limit ucapi.LoadLimit) (resultErr error) {
 			},
 		},
 	}
-
 	if limit.Duration > 0 {
 		limitData[0].Data.TimePeriod = &model.TimePeriodType{
 			EndTime: model.NewAbsoluteOrRelativeTimeTypeFromDuration(limit.Duration),
@@ -103,8 +101,8 @@ func (e *LPP) SetProductionLimit(limit ucapi.LoadLimit) (resultErr error) {
 	return loadControlf.UpdateLimitDataForFilters(limitData, deleteSelector, deleteTimePeriod)
 }
 
-// return the currently pending incoming production write limits
-func (e *LPP) PendingProductionLimits() map[model.MsgCounterType]ucapi.LoadLimit {
+// return the currently pending incoming write limits
+func (e *PowerLimit) PendingLimits() map[model.MsgCounterType]ucapi.LoadLimit {
 	result := make(map[model.MsgCounterType]ucapi.LoadLimit)
 
 	_, limitId, err := e.loadControlServerAndLimitId()
@@ -151,10 +149,10 @@ func (e *LPP) PendingProductionLimits() map[model.MsgCounterType]ucapi.LoadLimit
 	return result
 }
 
-// accept or deny an incoming production write limit
+// accept or deny an incoming write limit
 //
-// use PendingProductionLimits to get the list of currently pending requests
-func (e *LPP) ApproveOrDenyProductionLimit(msgCounter model.MsgCounterType, approve bool, reason string) {
+// use PendingLimits to get the list of currently pending requests
+func (e *PowerLimit) ApproveOrDenyLimit(msgCounter model.MsgCounterType, approve bool, reason string) {
 	e.pendingMux.Lock()
 	defer e.pendingMux.Unlock()
 
@@ -164,16 +162,16 @@ func (e *LPP) ApproveOrDenyProductionLimit(msgCounter model.MsgCounterType, appr
 		return
 	}
 
-	e.approveOrDenyProductionLimit(msg, approve, reason)
+	e.approveOrDenyLimit(msg, approve, reason)
 
 	delete(e.pendingLimits, msgCounter)
 }
 
 // Scenario 2
 
-// return Failsafe limit for the produced active (real) power of the
+// return Failsafe limit for the consumed or produced active (real) power of the
 // Controllable System. This limit becomes activated in "init" state or "failsafe state".
-func (e *LPP) FailsafeProductionActivePowerLimit() (limit float64, isChangeable bool, resultErr error) {
+func (e *PowerLimit) FailsafeActivePowerLimit() (limit float64, isChangeable bool, resultErr error) {
 	limit = 0
 	isChangeable = false
 	resultErr = api.ErrDataNotAvailable
@@ -184,7 +182,7 @@ func (e *LPP) FailsafeProductionActivePowerLimit() (limit float64, isChangeable 
 	}
 
 	filter := model.DeviceConfigurationKeyValueDescriptionDataType{
-		KeyName: util.Ptr(model.DeviceConfigurationKeyNameTypeFailsafeProductionActivePowerLimit),
+		KeyName: util.Ptr(e.cfg.FailsafeLimitKey),
 	}
 	keyData, err := dc.GetKeyValueDataForFilter(filter)
 	if err != nil || keyData == nil || keyData.KeyId == nil || keyData.Value == nil || keyData.Value.ScaledNumber == nil {
@@ -197,10 +195,10 @@ func (e *LPP) FailsafeProductionActivePowerLimit() (limit float64, isChangeable 
 	return
 }
 
-// set Failsafe limit for the produced active (real) power of the
+// set Failsafe limit for the consumed or produced active (real) power of the
 // Controllable System. This limit becomes activated in "init" state or "failsafe state".
-func (e *LPP) SetFailsafeProductionActivePowerLimit(value float64, changeable bool) error {
-	keyName := model.DeviceConfigurationKeyNameTypeFailsafeProductionActivePowerLimit
+func (e *PowerLimit) SetFailsafeActivePowerLimit(value float64, changeable bool) error {
+	keyName := e.cfg.FailsafeLimitKey
 	keyValue := model.DeviceConfigurationKeyValueValueType{
 		ScaledNumber: model.NewScaledNumberType(value),
 	}
@@ -222,7 +220,7 @@ func (e *LPP) SetFailsafeProductionActivePowerLimit(value float64, changeable bo
 
 // return minimum time the Controllable System remains in "failsafe state" unless conditions
 // specified in this Use Case permit leaving the "failsafe state"
-func (e *LPP) FailsafeDurationMinimum() (duration time.Duration, isChangeable bool, resultErr error) {
+func (e *PowerLimit) FailsafeDurationMinimum() (duration time.Duration, isChangeable bool, resultErr error) {
 	duration = 0
 	isChangeable = false
 	resultErr = api.ErrDataNotAvailable
@@ -257,7 +255,7 @@ func (e *LPP) FailsafeDurationMinimum() (duration time.Duration, isChangeable bo
 // parameters:
 //   - duration: has to be >= 2h and <= 24h
 //   - changeable: boolean if the client service can change this value
-func (e *LPP) SetFailsafeDurationMinimum(duration time.Duration, changeable bool) error {
+func (e *PowerLimit) SetFailsafeDurationMinimum(duration time.Duration, changeable bool) error {
 	if duration < time.Duration(time.Hour*2) || duration > time.Duration(time.Hour*24) {
 		return errors.New("duration outside of allowed range")
 	}
@@ -282,7 +280,7 @@ func (e *LPP) SetFailsafeDurationMinimum(duration time.Duration, changeable bool
 }
 
 // return the currently pending incoming device configuration writes
-func (e *LPP) PendingDeviceConfigurations() map[model.MsgCounterType][]ucapi.PendingDeviceConfiguration {
+func (e *PowerLimit) PendingDeviceConfigurations() map[model.MsgCounterType][]ucapi.PendingDeviceConfiguration {
 	e.pendingDeviceConfigMux.Lock()
 	defer e.pendingDeviceConfigMux.Unlock()
 
@@ -292,7 +290,7 @@ func (e *LPP) PendingDeviceConfigurations() map[model.MsgCounterType][]ucapi.Pen
 // accept or deny an incoming device configuration write
 //
 // use PendingDeviceConfigurations to get the list of currently pending requests
-func (e *LPP) ApproveOrDenyDeviceConfiguration(msgCounter model.MsgCounterType, approve bool, reason string) {
+func (e *PowerLimit) ApproveOrDenyDeviceConfiguration(msgCounter model.MsgCounterType, approve bool, reason string) {
 	e.pendingDeviceConfigMux.Lock()
 	defer e.pendingDeviceConfigMux.Unlock()
 
@@ -303,7 +301,6 @@ func (e *LPP) ApproveOrDenyDeviceConfiguration(msgCounter model.MsgCounterType, 
 	}
 
 	e.approveOrDenyDeviceConfiguration(msg, approve, reason)
-
 	delete(e.pendingDeviceConfigs, msgCounter)
 }
 
@@ -312,20 +309,20 @@ func (e *LPP) ApproveOrDenyDeviceConfiguration(msgCounter model.MsgCounterType, 
 // start sending heartbeat from the local entity supporting this usecase
 //
 // the heartbeat is started by default when a non 0 timeout is set in the service configuration
-func (e *LPP) StartHeartbeat() {
+func (e *PowerLimit) StartHeartbeat() {
 	if hm := e.LocalEntity.HeartbeatManager(); hm != nil {
 		_ = hm.StartHeartbeat()
 	}
 }
 
 // stop sending heartbeat from the local CEM entity
-func (e *LPP) StopHeartbeat() {
+func (e *PowerLimit) StopHeartbeat() {
 	if hm := e.LocalEntity.HeartbeatManager(); hm != nil {
 		hm.StopHeartbeat()
 	}
 }
 
-func (e *LPP) IsHeartbeatWithinDuration() bool {
+func (e *PowerLimit) IsHeartbeatWithinDuration() bool {
 	e.heartbeatMux.Lock()
 	defer e.heartbeatMux.Unlock()
 
@@ -334,11 +331,11 @@ func (e *LPP) IsHeartbeatWithinDuration() bool {
 
 // Scenario 4
 
-// return nominal maximum active (real) power the Controllable System is allowed to produce.
+// return nominal maximum active (real) power the Controllable System is allowed to consume or produce.
 //
-// If the local device type is an EnergyManagementSystem, the contractual production
-// nominal max is returned, otherwise the power production nominal max is returned.
-func (e *LPP) ProductionNominalMax() (value float64, resultErr error) {
+// If the local device type is an EnergyManagementSystem, the contractual
+// nominal max is returned, otherwise the power nominal max is returned.
+func (e *PowerLimit) NominalMax() (value float64, resultErr error) {
 	value = 0
 	resultErr = api.ErrDataNotAvailable
 
@@ -362,14 +359,14 @@ func (e *LPP) ProductionNominalMax() (value float64, resultErr error) {
 	return charData[0].Value.GetValue(), nil
 }
 
-// set nominal maximum active (real) power the Controllable System is allowed to produce.
+// set nominal maximum active (real) power the Controllable System is allowed to consume or produce.
 //
-// If the local device type is an EnergyManagementSystem, the contractual production
-// nominal max is set, otherwise the power production nominal max is set.
+// If the local device type is an EnergyManagementSystem, the contractual
+// nominal max is set, otherwise the power nominal max is set.
 //
 // parameters:
-//   - value: nominal max power production in W
-func (e *LPP) SetProductionNominalMax(value float64) error {
+//   - value: nominal max power in W
+func (e *PowerLimit) SetNominalMax(value float64) error {
 	ec, err := server.NewElectricalConnection(e.LocalEntity)
 	if err != nil {
 		return err
@@ -393,15 +390,15 @@ func (e *LPP) SetProductionNominalMax(value float64) error {
 }
 
 // returns the characteristictype depending on the local entities device devicetype
-func (e *LPP) characteristicType() model.ElectricalConnectionCharacteristicTypeType {
+func (e *PowerLimit) characteristicType() model.ElectricalConnectionCharacteristicTypeType {
 	deviceType := e.LocalEntity.Device().DeviceType()
 
-	// According to LPP V1.0 2.2, lines 420ff:
-	// - a HEMS provides contractual production nominal max
-	// - any other devices provides power production nominal max
-	characteristic := model.ElectricalConnectionCharacteristicTypeTypePowerProductionNominalMax
+	// According to LPC V1.0 2.2, lines 400ff and LPP V1.0 2.2, lines 420ff:
+	// - a HEMS provides contractual nominal max
+	// - any other devices provides power nominal max
+	characteristic := e.cfg.PowerNominalMax
 	if deviceType == nil || *deviceType == model.DeviceTypeTypeEnergyManagementSystem {
-		characteristic = model.ElectricalConnectionCharacteristicTypeTypeContractualProductionNominalMax
+		characteristic = e.cfg.ContractualNominalMax
 	}
 
 	return characteristic

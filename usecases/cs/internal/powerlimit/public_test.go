@@ -1,18 +1,17 @@
-package lpc
+package powerlimit
 
 import (
 	"time"
 
 	ucapi "github.com/evcc-io/eebus-go/usecases/api"
-	"github.com/evcc-io/eebus-go/usecases/cs/lpp"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
 	"github.com/evcc-io/spine-go/util"
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *CsLPCSuite) Test_ConsumptionLimit() {
-	limit, err := s.sut.ConsumptionLimit()
+func (s *PowerLimitSuite) Test_Limit() {
+	limit, err := s.sut.Limit()
 	assert.Equal(s.T(), 0.0, limit.Value)
 	assert.Nil(s.T(), err)
 
@@ -22,15 +21,15 @@ func (s *CsLPCSuite) Test_ConsumptionLimit() {
 		IsChangeable: true,
 		Value:        16,
 	}
-	err = s.sut.SetConsumptionLimit(newLimit)
+	err = s.sut.SetLimit(newLimit)
 	assert.Nil(s.T(), err)
 
-	limit, err = s.sut.ConsumptionLimit()
+	limit, err = s.sut.Limit()
 	assert.Equal(s.T(), 16.0, limit.Value)
 	assert.Nil(s.T(), err)
 }
 
-func (s *CsLPCSuite) Test_ConsumptionLimitWithoutValue() {
+func (s *PowerLimitSuite) Test_LimitWithoutValue() {
 	_, limitId, err := s.sut.loadControlServerAndLimitId()
 	assert.Nil(s.T(), err)
 
@@ -50,7 +49,7 @@ func (s *CsLPCSuite) Test_ConsumptionLimitWithoutValue() {
 	fErr := f.UpdateData(model.FunctionTypeLoadControlLimitListData, limitData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	limit, err := s.sut.ConsumptionLimit()
+	limit, err := s.sut.Limit()
 	assert.Nil(s.T(), err)
 	assert.Equal(s.T(), 0.0, limit.Value)
 	assert.Equal(s.T(), true, limit.IsChangeable)
@@ -62,15 +61,15 @@ func (s *CsLPCSuite) Test_ConsumptionLimitWithoutValue() {
 	fErr = f.UpdateData(model.FunctionTypeLoadControlLimitListData, limitData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	limit, err = s.sut.ConsumptionLimit()
+	limit, err = s.sut.Limit()
 	assert.NotNil(s.T(), err)
 	assert.Equal(s.T(), 0.0, limit.Value)
 	assert.Equal(s.T(), false, limit.IsChangeable)
 	assert.Equal(s.T(), false, limit.IsActive)
 }
 
-func (s *CsLPCSuite) Test_PendingConsumptionLimits() {
-	data := s.sut.PendingConsumptionLimits()
+func (s *PowerLimitSuite) Test_PendingLimits() {
+	data := s.sut.PendingLimits()
 	assert.Equal(s.T(), 0, len(data))
 
 	msgCounter := model.MsgCounterType(500)
@@ -103,30 +102,30 @@ func (s *CsLPCSuite) Test_PendingConsumptionLimits() {
 
 	s.sut.loadControlWriteCB(msg)
 
-	data = s.sut.PendingConsumptionLimits()
+	data = s.sut.PendingLimits()
 	assert.Equal(s.T(), 1, len(data))
 
-	s.sut.ApproveOrDenyConsumptionLimit(model.MsgCounterType(499), true, "")
+	s.sut.ApproveOrDenyLimit(model.MsgCounterType(499), true, "")
 
-	data = s.sut.PendingConsumptionLimits()
+	data = s.sut.PendingLimits()
 	assert.Equal(s.T(), 1, len(data))
 
-	s.sut.ApproveOrDenyConsumptionLimit(msgCounter, false, "leave me alone")
+	s.sut.ApproveOrDenyLimit(msgCounter, false, "leave me alone")
 
-	data = s.sut.PendingConsumptionLimits()
+	data = s.sut.PendingLimits()
 	assert.Equal(s.T(), 0, len(data))
 }
 
-func (s *CsLPCSuite) Test_Failsafe() {
-	limit, changeable, err := s.sut.FailsafeConsumptionActivePowerLimit()
+func (s *PowerLimitSuite) Test_Failsafe() {
+	limit, changeable, err := s.sut.FailsafeActivePowerLimit()
 	assert.Equal(s.T(), 0.0, limit)
 	assert.Equal(s.T(), true, changeable)
 	assert.Nil(s.T(), err)
 
-	err = s.sut.SetFailsafeConsumptionActivePowerLimit(10, false)
+	err = s.sut.SetFailsafeActivePowerLimit(10, false)
 	assert.Nil(s.T(), err)
 
-	limit, changeable, err = s.sut.FailsafeConsumptionActivePowerLimit()
+	limit, changeable, err = s.sut.FailsafeActivePowerLimit()
 	assert.Equal(s.T(), 10.0, limit)
 	assert.Equal(s.T(), false, changeable)
 	assert.Nil(s.T(), err)
@@ -143,10 +142,10 @@ func (s *CsLPCSuite) Test_Failsafe() {
 	err = s.sut.SetFailsafeDurationMinimum(time.Duration(time.Hour*2), true)
 	assert.Nil(s.T(), err)
 
-	err = s.sut.SetFailsafeConsumptionActivePowerLimit(10, true)
+	err = s.sut.SetFailsafeActivePowerLimit(10, true)
 	assert.Nil(s.T(), err)
 
-	limit, changeable, err = s.sut.FailsafeConsumptionActivePowerLimit()
+	limit, changeable, err = s.sut.FailsafeActivePowerLimit()
 	assert.Equal(s.T(), 10.0, limit)
 	assert.Equal(s.T(), true, changeable)
 	assert.Nil(s.T(), err)
@@ -156,15 +155,15 @@ func (s *CsLPCSuite) Test_Failsafe() {
 	assert.Equal(s.T(), true, changeable)
 	assert.Nil(s.T(), err)
 
-	// adding LPP must not reset the shared failsafe duration minimum
+	// adding the other use case must not reset the shared failsafe duration minimum
 	assert.Nil(s.T(), s.sut.SetFailsafeDurationMinimum(3*time.Hour, true))
-	assert.Nil(s.T(), lpp.NewLPP(s.sut.LocalEntity, nil).AddFeatures())
+	assert.Nil(s.T(), New(s.sut.LocalEntity, nil, s.otherCfg).AddFeatures())
 	duration, _, err = s.sut.FailsafeDurationMinimum()
 	assert.Equal(s.T(), 3*time.Hour, duration)
 	assert.Nil(s.T(), err)
 }
 
-func (s *CsLPCSuite) Test_Heartbeat() {
+func (s *PowerLimitSuite) Test_Heartbeat() {
 	assert.Nil(s.T(), s.sut.heartbeatEntity)
 
 	value := s.sut.IsHeartbeatWithinDuration()
@@ -204,21 +203,21 @@ func (s *CsLPCSuite) Test_Heartbeat() {
 	s.sut.StartHeartbeat()
 }
 
-func (s *CsLPCSuite) Test_ConsumptionNominalMax() {
-	value, err := s.sut.ConsumptionNominalMax()
+func (s *PowerLimitSuite) Test_NominalMax() {
+	value, err := s.sut.NominalMax()
 	assert.Equal(s.T(), 0.0, value)
 	assert.NotNil(s.T(), err)
 
-	err = s.sut.SetConsumptionNominalMax(10)
+	err = s.sut.SetNominalMax(10)
 	assert.Nil(s.T(), err)
 
-	value, err = s.sut.ConsumptionNominalMax()
+	value, err = s.sut.NominalMax()
 	assert.Equal(s.T(), 10.0, value)
 	assert.Nil(s.T(), err)
 }
 
 // the characteristic links to the MPC ids, which need not be 0
-func (s *CsLPCSuite) Test_ConsumptionNominalMax_NonZeroIds() {
+func (s *PowerLimitSuite) Test_NominalMax_NonZeroIds() {
 	ecFeature := s.sut.LocalEntity.FeatureOfTypeAndRole(model.FeatureTypeTypeElectricalConnection, model.RoleTypeServer)
 	ecFeature.SetData(model.FunctionTypeElectricalConnectionCharacteristicListData, &model.ElectricalConnectionCharacteristicListDataType{
 		ElectricalConnectionCharacteristicData: []model.ElectricalConnectionCharacteristicDataType{
@@ -232,15 +231,15 @@ func (s *CsLPCSuite) Test_ConsumptionNominalMax_NonZeroIds() {
 		},
 	})
 
-	err := s.sut.SetConsumptionNominalMax(10)
+	err := s.sut.SetNominalMax(10)
 	assert.Nil(s.T(), err)
 
-	value, err := s.sut.ConsumptionNominalMax()
+	value, err := s.sut.NominalMax()
 	assert.Nil(s.T(), err)
 	assert.Equal(s.T(), 10.0, value)
 }
 
-func (s *CsLPCSuite) Test_PendingDeviceConfigurations() {
+func (s *PowerLimitSuite) Test_PendingDeviceConfigurations() {
 	data := s.sut.PendingDeviceConfigurations()
 	assert.Equal(s.T(), 0, len(data))
 

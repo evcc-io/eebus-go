@@ -1,4 +1,4 @@
-package lpp
+package powerlimit
 
 import (
 	"fmt"
@@ -21,14 +21,38 @@ import (
 	"github.com/stretchr/testify/suite"
 )
 
-func TestCsLPPSuite(t *testing.T) {
-	suite.Run(t, new(CsLPPSuite))
+var lpcConfig = Config{
+	Name:                  "LPC",
+	UseCase:               model.UseCaseNameTypeLimitationOfPowerConsumption,
+	Direction:             model.EnergyDirectionTypeConsume,
+	FailsafeLimitKey:      model.DeviceConfigurationKeyNameTypeFailsafeConsumptionActivePowerLimit,
+	PowerNominalMax:       model.ElectricalConnectionCharacteristicTypeTypePowerConsumptionNominalMax,
+	ContractualNominalMax: model.ElectricalConnectionCharacteristicTypeTypeContractualConsumptionNominalMax,
 }
 
-type CsLPPSuite struct {
+var lppConfig = Config{
+	Name:                  "LPP",
+	UseCase:               model.UseCaseNameTypeLimitationOfPowerProduction,
+	Direction:             model.EnergyDirectionTypeProduce,
+	FailsafeLimitKey:      model.DeviceConfigurationKeyNameTypeFailsafeProductionActivePowerLimit,
+	PowerNominalMax:       model.ElectricalConnectionCharacteristicTypeTypePowerProductionNominalMax,
+	ContractualNominalMax: model.ElectricalConnectionCharacteristicTypeTypeContractualProductionNominalMax,
+}
+
+func TestPowerLimitSuite(t *testing.T) {
+	t.Run("lpc", func(t *testing.T) {
+		suite.Run(t, &PowerLimitSuite{cfg: lpcConfig, otherCfg: lppConfig})
+	})
+	t.Run("lpp", func(t *testing.T) {
+		suite.Run(t, &PowerLimitSuite{cfg: lppConfig, otherCfg: lpcConfig})
+	})
+}
+
+type PowerLimitSuite struct {
 	suite.Suite
 
-	sut *LPP
+	cfg, otherCfg Config
+	sut           *PowerLimit
 
 	service api.ServiceInterface
 
@@ -42,11 +66,11 @@ type CsLPPSuite struct {
 	eventCalled bool
 }
 
-func (s *CsLPPSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
+func (s *PowerLimitSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
 	s.eventCalled = true
 }
 
-func (s *CsLPPSuite) BeforeTest(suiteName, testName string) {
+func (s *PowerLimitSuite) BeforeTest(suiteName, testName string) {
 	s.eventCalled = false
 	cert, _ := cert.CreateCertificate("test", "test", "DE", "test")
 	configuration, _ := api.NewConfiguration(
@@ -76,7 +100,7 @@ func (s *CsLPPSuite) BeforeTest(suiteName, testName string) {
 	mockRemoteFeature.EXPECT().Operations().Return(nil).Maybe()
 
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
-	s.sut = NewLPP(localEntity, s.Event)
+	s.sut = New(localEntity, s.Event, s.cfg)
 	assert.Nil(s.T(), s.sut.AddFeatures())
 	s.sut.AddUseCase()
 
@@ -112,6 +136,10 @@ func setupDevices(
 	remoteDevice := spine.NewDeviceRemote(localDevice, remoteSki, sender)
 
 	remoteDeviceName := "remote"
+	entityAddress := &model.EntityAddressType{
+		Device: util.Ptr(model.AddressDeviceType(remoteDeviceName)),
+		Entity: []model.AddressEntityType{1},
+	}
 
 	var remoteFeatures = []struct {
 		featureType   model.FeatureTypeType
@@ -180,18 +208,15 @@ func setupDevices(
 		EntityInformation: []model.NodeManagementDetailedDiscoveryEntityInformationType{
 			{
 				Description: &model.NetworkManagementEntityDescriptionDataType{
-					EntityAddress: &model.EntityAddressType{
-						Device: util.Ptr(model.AddressDeviceType(remoteDeviceName)),
-						Entity: []model.AddressEntityType{1},
-					},
-					EntityType: util.Ptr(model.EntityTypeTypeGridGuard),
+					EntityAddress: entityAddress,
+					EntityType:    util.Ptr(model.EntityTypeTypeGridGuard),
 				},
 			},
 		},
 		FeatureInformation: featureInformations,
 	}
 
-	entities, err := remoteDevice.AddEntityAndFeatures(true, detailedData, nil)
+	entities, err := remoteDevice.AddEntityAndFeatures(true, detailedData, entityAddress)
 	if err != nil {
 		fmt.Println(err)
 	}

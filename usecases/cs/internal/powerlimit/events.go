@@ -1,7 +1,8 @@
-package lpp
+package powerlimit
 
 import (
 	"maps"
+	"strings"
 	"time"
 
 	"github.com/evcc-io/eebus-go/features/client"
@@ -14,7 +15,7 @@ import (
 )
 
 // handle SPINE events
-func (e *LPP) HandleEvent(payload spineapi.EventPayload) {
+func (e *PowerLimit) HandleEvent(payload spineapi.EventPayload) {
 	if internal.IsDeviceConnected(payload) {
 		e.deviceConnected(payload)
 		return
@@ -49,7 +50,7 @@ func (e *LPP) HandleEvent(payload spineapi.EventPayload) {
 	}
 
 	if internal.IsHeartbeat(payload) && e.EventCB != nil {
-		e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateHeartbeat)
+		e.EventCB(payload.Ski, payload.Device, payload.Entity, e.cfg.DataUpdateHeartbeat)
 		return
 	}
 
@@ -83,7 +84,7 @@ func (e *LPP) HandleEvent(payload spineapi.EventPayload) {
 }
 
 // a remote device was connected and we know its entities
-func (e *LPP) deviceConnected(payload spineapi.EventPayload) {
+func (e *PowerLimit) deviceConnected(payload spineapi.EventPayload) {
 	if payload.Device == nil {
 		return
 	}
@@ -107,7 +108,7 @@ func (e *LPP) deviceConnected(payload spineapi.EventPayload) {
 		deviceDiagEntities = append(deviceDiagEntities, entity)
 	}
 
-	logging.Log().Debug("cs-lpp:", len(deviceDiagEntities), "DeviceDiagnosis Server found")
+	logging.Log().Debug("cs-"+strings.ToLower(e.cfg.Name)+":", len(deviceDiagEntities), "DeviceDiagnosis Server found")
 
 	// the remote device does not have a DeviceDiagnosis Server, which it should
 	if len(deviceDiagEntities) == 0 {
@@ -128,7 +129,7 @@ func (e *LPP) deviceConnected(payload spineapi.EventPayload) {
 }
 
 // a remote device was disconnected, drop its pending write approvals and heartbeat source
-func (e *LPP) deviceDisconnected(payload spineapi.EventPayload) {
+func (e *PowerLimit) deviceDisconnected(payload spineapi.EventPayload) {
 	fromDevice := func(_ model.MsgCounterType, msg *spineapi.Message) bool {
 		return msg.DeviceRemote.Ski() == payload.Ski
 	}
@@ -149,7 +150,7 @@ func (e *LPP) deviceDisconnected(payload spineapi.EventPayload) {
 }
 
 // use the DeviceDiagnosis Server of the given entity as heartbeat source
-func (e *LPP) subscribeHeartbeat(entity spineapi.EntityRemoteInterface) {
+func (e *PowerLimit) subscribeHeartbeat(entity spineapi.EntityRemoteInterface) {
 	e.heartbeatMux.Lock()
 	current := e.heartbeatEntity
 	e.heartbeatMux.Unlock()
@@ -180,34 +181,34 @@ func (e *LPP) subscribeHeartbeat(entity spineapi.EntityRemoteInterface) {
 }
 
 // the load control limit data was updated
-func (e *LPP) loadControlLimitDataUpdate(payload spineapi.EventPayload) {
+func (e *PowerLimit) loadControlLimitDataUpdate(payload spineapi.EventPayload) {
 	if lc, err := server.NewLoadControl(e.LocalEntity); err == nil {
 		filter := model.LoadControlLimitDescriptionDataType{
 			LimitType:      util.Ptr(model.LoadControlLimitTypeTypeSignDependentAbsValueLimit),
 			LimitCategory:  util.Ptr(model.LoadControlCategoryTypeObligation),
+			LimitDirection: util.Ptr(e.cfg.Direction),
 			ScopeType:      util.Ptr(model.ScopeTypeTypeActivePowerLimit),
-			LimitDirection: util.Ptr(model.EnergyDirectionTypeProduce),
 		}
 		if lc.CheckEventPayloadDataForFilter(payload.Data, filter) && e.EventCB != nil {
-			e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateLimit)
+			e.EventCB(payload.Ski, payload.Device, payload.Entity, e.cfg.DataUpdateLimit)
 		}
 	}
 }
 
 // the configuration key data was updated
-func (e *LPP) configurationDataUpdate(payload spineapi.EventPayload) {
+func (e *PowerLimit) configurationDataUpdate(payload spineapi.EventPayload) {
 	if dc, err := server.NewDeviceConfiguration(e.LocalEntity); err == nil {
 		filter := model.DeviceConfigurationKeyValueDescriptionDataType{
-			KeyName: util.Ptr(model.DeviceConfigurationKeyNameTypeFailsafeProductionActivePowerLimit),
+			KeyName: util.Ptr(e.cfg.FailsafeLimitKey),
 		}
 		if dc.CheckEventPayloadDataForFilter(payload.Data, filter) && e.EventCB != nil {
-			e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateFailsafeProductionActivePowerLimit)
+			e.EventCB(payload.Ski, payload.Device, payload.Entity, e.cfg.DataUpdateFailsafeLimit)
 		}
 		filter = model.DeviceConfigurationKeyValueDescriptionDataType{
 			KeyName: util.Ptr(model.DeviceConfigurationKeyNameTypeFailsafeDurationMinimum),
 		}
 		if dc.CheckEventPayloadDataForFilter(payload.Data, filter) && e.EventCB != nil {
-			e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateFailsafeDurationMinimum)
+			e.EventCB(payload.Ski, payload.Device, payload.Entity, e.cfg.DataUpdateFailsafeDurationMinimum)
 		}
 	}
 }
