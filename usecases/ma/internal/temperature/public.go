@@ -1,4 +1,4 @@
-package mrt
+package temperature
 
 import (
 	"github.com/evcc-io/eebus-go/api"
@@ -10,9 +10,9 @@ import (
 
 // Scenario 1
 
-// return the HVAC room temperature converted to the requested unit
+// return the monitored temperature converted to the requested unit
 //
-// the HVAC room may announce the temperature in degC, degF or K; the value is
+// the entity may announce the temperature in degC, degF or K; the value is
 // converted to the requested unit (one of degC, degF, K)
 //
 // possible errors:
@@ -20,7 +20,7 @@ import (
 //   - ErrDataInvalid if the device reports the value state "error", the value should be ignored
 //   - ErrNotSupported if the requested unit is not a supported temperature unit
 //   - and others
-func (e *MRT) Temperature(entity spineapi.EntityRemoteInterface, unit model.UnitOfMeasurementType) (float64, error) {
+func (e *Monitoring) Temperature(entity spineapi.EntityRemoteInterface, unit model.UnitOfMeasurementType) (float64, error) {
 	if !e.IsCompatibleEntityType(entity) {
 		return 0, api.ErrNoCompatibleEntity
 	}
@@ -32,8 +32,8 @@ func (e *MRT) Temperature(entity spineapi.EntityRemoteInterface, unit model.Unit
 
 	filter := model.MeasurementDescriptionDataType{
 		MeasurementType: util.Ptr(model.MeasurementTypeTypeTemperature),
-		CommodityType:   util.Ptr(model.CommodityTypeTypeAir),
-		ScopeType:       util.Ptr(model.ScopeTypeTypeRoomAirTemperature),
+		CommodityType:   util.Ptr(e.commodity),
+		ScopeType:       util.Ptr(e.scope),
 	}
 	data, err := measurement.GetDataForFilter(filter)
 	if err != nil || len(data) == 0 || data[0].Value == nil || data[0].MeasurementId == nil {
