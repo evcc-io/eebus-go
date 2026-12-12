@@ -1,4 +1,4 @@
-package lpp
+package powerlimit
 
 import (
 	spineapi "github.com/evcc-io/spine-go/api"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *EgLPPSuite) Test_Events() {
+func (s *PowerLimitSuite) Test_Events() {
 	payload := spineapi.EventPayload{
 		Entity: s.mockRemoteEntity,
 	}
@@ -54,13 +54,13 @@ func (s *EgLPPSuite) Test_Events() {
 	s.sut.HandleEvent(payload)
 }
 
-func (s *EgLPPSuite) Test_Failures() {
+func (s *PowerLimitSuite) Test_Failures() {
 	s.sut.connected(s.mockRemoteEntity)
 
 	s.sut.configurationDescriptionDataUpdate(s.mockRemoteEntity)
 }
 
-func (s *EgLPPSuite) Test_loadControlLimitDescriptionDataUpdate() {
+func (s *PowerLimitSuite) Test_loadControlLimitDescriptionDataUpdate() {
 	s.sut.loadControlLimitDescriptionDataUpdate(s.mockRemoteEntity)
 
 	s.sut.loadControlLimitDescriptionDataUpdate(s.monitoredEntity)
@@ -71,7 +71,7 @@ func (s *EgLPPSuite) Test_loadControlLimitDescriptionDataUpdate() {
 				LimitId:        util.Ptr(model.LoadControlLimitIdType(0)),
 				LimitType:      util.Ptr(model.LoadControlLimitTypeTypeSignDependentAbsValueLimit),
 				LimitCategory:  util.Ptr(model.LoadControlCategoryTypeObligation),
-				LimitDirection: util.Ptr(model.EnergyDirectionTypeProduce),
+				LimitDirection: util.Ptr(s.direction),
 				ScopeType:      util.Ptr(model.ScopeTypeTypeActivePowerLimit),
 			},
 		},
@@ -84,7 +84,7 @@ func (s *EgLPPSuite) Test_loadControlLimitDescriptionDataUpdate() {
 	s.sut.loadControlLimitDescriptionDataUpdate(s.monitoredEntity)
 }
 
-func (s *EgLPPSuite) Test_loadControlLimitDataUpdate() {
+func (s *PowerLimitSuite) Test_loadControlLimitDataUpdate() {
 	payload := spineapi.EventPayload{
 		Ski:    remoteSki,
 		Device: s.remoteDevice,
@@ -99,7 +99,7 @@ func (s *EgLPPSuite) Test_loadControlLimitDataUpdate() {
 				LimitId:        util.Ptr(model.LoadControlLimitIdType(0)),
 				LimitType:      util.Ptr(model.LoadControlLimitTypeTypeSignDependentAbsValueLimit),
 				LimitCategory:  util.Ptr(model.LoadControlCategoryTypeObligation),
-				LimitDirection: util.Ptr(model.EnergyDirectionTypeProduce),
+				LimitDirection: util.Ptr(s.direction),
 				ScopeType:      util.Ptr(model.ScopeTypeTypeActivePowerLimit),
 			},
 		},
@@ -136,7 +136,7 @@ func (s *EgLPPSuite) Test_loadControlLimitDataUpdate() {
 	assert.True(s.T(), s.eventCalled)
 }
 
-func (s *EgLPPSuite) Test_configurationDataUpdate() {
+func (s *PowerLimitSuite) Test_configurationDataUpdate() {
 	payload := spineapi.EventPayload{
 		Ski:    remoteSki,
 		Device: s.remoteDevice,
@@ -149,7 +149,7 @@ func (s *EgLPPSuite) Test_configurationDataUpdate() {
 		DeviceConfigurationKeyValueDescriptionData: []model.DeviceConfigurationKeyValueDescriptionDataType{
 			{
 				KeyId:   util.Ptr(model.DeviceConfigurationKeyIdType(1)),
-				KeyName: util.Ptr(model.DeviceConfigurationKeyNameTypeFailsafeProductionActivePowerLimit),
+				KeyName: util.Ptr(s.failsafeLimitKey),
 			},
 			{
 				KeyId:   util.Ptr(model.DeviceConfigurationKeyIdType(2)),

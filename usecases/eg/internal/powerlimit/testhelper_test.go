@@ -1,4 +1,4 @@
-package lpc
+package powerlimit
 
 import (
 	"fmt"
@@ -20,14 +20,40 @@ import (
 	"github.com/stretchr/testify/suite"
 )
 
-func TestEgLPCSuite(t *testing.T) {
-	suite.Run(t, new(EgLPCSuite))
+func TestPowerLimitSuite(t *testing.T) {
+	t.Run("consumption", func(t *testing.T) {
+		suite.Run(t, &PowerLimitSuite{
+			useCaseName:           model.UseCaseNameTypeLimitationOfPowerConsumption,
+			direction:             model.EnergyDirectionTypeConsume,
+			sign:                  1,
+			failsafeLimitKey:      model.DeviceConfigurationKeyNameTypeFailsafeConsumptionActivePowerLimit,
+			nominalMax:            model.ElectricalConnectionCharacteristicTypeTypePowerConsumptionNominalMax,
+			contractualNominalMax: model.ElectricalConnectionCharacteristicTypeTypeContractualConsumptionNominalMax,
+		})
+	})
+	t.Run("production", func(t *testing.T) {
+		suite.Run(t, &PowerLimitSuite{
+			useCaseName:           model.UseCaseNameTypeLimitationOfPowerProduction,
+			direction:             model.EnergyDirectionTypeProduce,
+			sign:                  -1,
+			failsafeLimitKey:      model.DeviceConfigurationKeyNameTypeFailsafeProductionActivePowerLimit,
+			nominalMax:            model.ElectricalConnectionCharacteristicTypeTypePowerProductionNominalMax,
+			contractualNominalMax: model.ElectricalConnectionCharacteristicTypeTypeContractualProductionNominalMax,
+		})
+	})
 }
 
-type EgLPCSuite struct {
+type PowerLimitSuite struct {
 	suite.Suite
 
-	sut *LPC
+	useCaseName           model.UseCaseNameType
+	direction             model.EnergyDirectionType
+	sign                  float64 // sign of a valid limit value
+	failsafeLimitKey      model.DeviceConfigurationKeyNameType
+	nominalMax            model.ElectricalConnectionCharacteristicTypeType
+	contractualNominalMax model.ElectricalConnectionCharacteristicTypeType
+
+	sut *PowerLimit
 
 	service api.ServiceInterface
 
@@ -38,11 +64,11 @@ type EgLPCSuite struct {
 	eventCalled bool
 }
 
-func (s *EgLPCSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
+func (s *PowerLimitSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
 	s.eventCalled = true
 }
 
-func (s *EgLPCSuite) BeforeTest(suiteName, testName string) {
+func (s *PowerLimitSuite) BeforeTest(suiteName, testName string) {
 	s.eventCalled = false
 	cert, _ := cert.CreateCertificate("test", "test", "DE", "test")
 	configuration, _ := api.NewConfiguration(
@@ -73,8 +99,9 @@ func (s *EgLPCSuite) BeforeTest(suiteName, testName string) {
 	mockRemoteFeature.EXPECT().Operations().Return(nil).Maybe()
 
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
-	s.sut = NewLPC(localEntity, s.Event)
-	s.sut.AddFeatures()
+	validEntityTypes := []model.EntityTypeType{model.EntityTypeTypeCEM, model.EntityTypeTypeEVSE}
+	s.sut = New(localEntity, s.Event, s.useCaseName, s.direction, validEntityTypes, Events{})
+	_ = s.sut.AddFeatures()
 	s.sut.AddUseCase()
 
 	s.remoteDevice, s.monitoredEntity = setupDevices(s.service, s.T())
