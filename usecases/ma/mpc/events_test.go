@@ -1,6 +1,7 @@
 package mpc
 
 import (
+	"github.com/evcc-io/eebus-go/usecases/ma/internal/measurement"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
 	"github.com/evcc-io/spine-go/util"
@@ -42,7 +43,7 @@ func (s *MaMPCSuite) Test_Events() {
 func (s *MaMPCSuite) Test_Failures() {
 	s.sut.deviceConnected(s.mockRemoteEntity)
 
-	s.sut.deviceMeasurementDescriptionDataUpdate(s.mockRemoteEntity)
+	measurement.DescriptionDataUpdate(s.sut.LocalEntity, s.mockRemoteEntity)
 }
 
 func (s *MaMPCSuite) Test_deviceMeasurementDataUpdate() {
