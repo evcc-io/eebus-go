@@ -1,15 +1,15 @@
-package oscev
+package evlimit
 
 import (
 	"github.com/evcc-io/spine-go/model"
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *CemOSCEVSuite) Test_UpdateUseCaseAvailability() {
+func (s *EVLimitSuite) Test_UpdateUseCaseAvailability() {
 	s.sut.UpdateUseCaseAvailability(true)
 }
 
-func (s *CemOSCEVSuite) Test_AddFeatures_GenericClient() {
+func (s *EVLimitSuite) Test_AddFeatures_GenericClient() {
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
 	assert.NotNil(s.T(), localEntity.FeatureOfTypeAndRole(model.FeatureTypeTypeGeneric, model.RoleTypeClient))
 

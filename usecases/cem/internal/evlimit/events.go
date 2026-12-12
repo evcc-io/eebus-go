@@ -1,4 +1,4 @@
-package opev
+package evlimit
 
 import (
 	"github.com/evcc-io/eebus-go/features/client"
@@ -10,14 +10,15 @@ import (
 )
 
 // handle SPINE events
-func (e *OPEV) HandleEvent(payload spineapi.EventPayload) {
+func (e *EVLimit) HandleEvent(payload spineapi.EventPayload) {
 	// only about events from an EV entity or device changes for this remote device
 
 	if !e.IsCompatibleEntityType(payload.Entity) {
 		return
 	}
 
-	if internal.IsEntityAdded(payload) {
+	// OSCEV requires OPEV to be used, so only OPEV does the EV setup
+	if e.setup && internal.IsEntityAdded(payload) {
 		e.evConnected(payload.Entity)
 		return
 	}
@@ -32,7 +33,9 @@ func (e *OPEV) HandleEvent(payload spineapi.EventPayload) {
 		e.evElectricalPermittedValuesUpdate(payload)
 
 	case *model.LoadControlLimitDescriptionListDataType:
-		e.evLoadControlLimitDescriptionDataUpdate(payload.Entity)
+		if e.setup {
+			e.evLoadControlLimitDescriptionDataUpdate(payload.Entity)
+		}
 
 	case *model.LoadControlLimitListDataType:
 		e.evLoadControlLimitDataUpdate(payload)
@@ -47,7 +50,7 @@ func (e *OPEV) HandleEvent(payload spineapi.EventPayload) {
 //   - wie, wenn die einen Fehler zurückgeben
 
 // an EV was connected
-func (e *OPEV) evConnected(entity spineapi.EntityRemoteInterface) {
+func (e *EVLimit) evConnected(entity spineapi.EntityRemoteInterface) {
 	// initialise features, e.g. subscriptions, descriptions
 	if evLoadControl, err := client.NewLoadControl(e.LocalEntity, entity); err == nil {
 		if !evLoadControl.HasSubscription() {
@@ -75,7 +78,7 @@ func (e *OPEV) evConnected(entity spineapi.EntityRemoteInterface) {
 }
 
 // the load control limit description data of an EV was updated
-func (e *OPEV) evLoadControlLimitDescriptionDataUpdate(entity spineapi.EntityRemoteInterface) {
+func (e *EVLimit) evLoadControlLimitDescriptionDataUpdate(entity spineapi.EntityRemoteInterface) {
 	if evLoadControl, err := client.NewLoadControl(e.LocalEntity, entity); err == nil {
 		// get values
 		if _, err := evLoadControl.RequestLimitData(nil, nil); err != nil {
@@ -85,7 +88,7 @@ func (e *OPEV) evLoadControlLimitDescriptionDataUpdate(entity spineapi.EntityRem
 }
 
 // the load control limit data of an EV was updated
-func (e *OPEV) evLoadControlLimitDataUpdate(payload spineapi.EventPayload) {
+func (e *EVLimit) evLoadControlLimitDataUpdate(payload spineapi.EventPayload) {
 	lc, err := client.NewLoadControl(e.LocalEntity, payload.Entity)
 	if err != nil {
 		return
@@ -93,16 +96,16 @@ func (e *OPEV) evLoadControlLimitDataUpdate(payload spineapi.EventPayload) {
 
 	filter := model.LoadControlLimitDescriptionDataType{
 		LimitType:     util.Ptr(model.LoadControlLimitTypeTypeMaxValueLimit),
-		LimitCategory: util.Ptr(model.LoadControlCategoryTypeObligation),
-		ScopeType:     util.Ptr(model.ScopeTypeTypeOverloadProtection),
+		LimitCategory: util.Ptr(e.category),
+		ScopeType:     util.Ptr(e.scope),
 	}
 	if lc.CheckEventPayloadDataForFilter(payload.Data, filter) && e.EventCB != nil {
-		e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateLimit)
+		e.EventCB(payload.Ski, payload.Device, payload.Entity, e.limitEvent)
 	}
 }
 
 // the electrical connection permitted value sets data of an EV was updated
-func (e *OPEV) evElectricalPermittedValuesUpdate(payload spineapi.EventPayload) {
+func (e *EVLimit) evElectricalPermittedValuesUpdate(payload spineapi.EventPayload) {
 	if ec, err := client.NewElectricalConnection(e.LocalEntity, payload.Entity); err == nil {
 		filter := model.ElectricalConnectionParameterDescriptionDataType{
 			AcMeasuredPhases: util.Ptr(model.ElectricalConnectionPhaseNameTypeA),
@@ -126,7 +129,7 @@ func (e *OPEV) evElectricalPermittedValuesUpdate(payload spineapi.EventPayload) 
 			ParameterId:            values[0].ParameterId,
 		}
 		if ec.CheckEventPayloadDataForFilter(payload.Data, filter1) && e.EventCB != nil {
-			e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateCurrentLimits)
+			e.EventCB(payload.Ski, payload.Device, payload.Entity, e.currentLimitsEvent)
 		}
 	}
 }

@@ -1,4 +1,4 @@
-package opev
+package evlimit
 
 import (
 	ucapi "github.com/evcc-io/eebus-go/usecases/api"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func (s *CemOPEVSuite) Test_Public() {
+func (s *EVLimitSuite) Test_Public() {
 	// The actual tests of the functionality is located in the internal package
 
 	_, _, _, err := s.sut.CurrentLimits(s.mockRemoteEntity)
@@ -36,10 +36,10 @@ func (s *CemOPEVSuite) Test_Public() {
 		LoadControlLimitDescriptionData: []model.LoadControlLimitDescriptionDataType{
 			{
 				LimitId:       util.Ptr(model.LoadControlLimitIdType(0)),
-				LimitCategory: util.Ptr(model.LoadControlCategoryTypeObligation),
+				LimitCategory: util.Ptr(s.category),
 				LimitType:     util.Ptr(model.LoadControlLimitTypeTypeMaxValueLimit),
 				Unit:          util.Ptr(model.UnitOfMeasurementTypeA),
-				ScopeType:     util.Ptr(model.ScopeTypeTypeOverloadProtection),
+				ScopeType:     util.Ptr(s.scope),
 			},
 		},
 	}

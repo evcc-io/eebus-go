@@ -1,4 +1,4 @@
-package oscev
+package evlimit
 
 import (
 	"fmt"
@@ -20,28 +20,47 @@ import (
 	"github.com/stretchr/testify/suite"
 )
 
-func TestCemOSCEVSuite(t *testing.T) {
-	suite.Run(t, new(CemOSCEVSuite))
+func TestEVLimitSuite(t *testing.T) {
+	t.Run("opev", func(t *testing.T) {
+		suite.Run(t, &EVLimitSuite{
+			useCaseName: model.UseCaseNameTypeOverloadProtectionByEVChargingCurrentCurtailment,
+			category:    model.LoadControlCategoryTypeObligation,
+			scope:       model.ScopeTypeTypeOverloadProtection,
+			setup:       true,
+		})
+	})
+	t.Run("oscev", func(t *testing.T) {
+		suite.Run(t, &EVLimitSuite{
+			useCaseName: model.UseCaseNameTypeOptimizationOfSelfConsumptionDuringEVCharging,
+			category:    model.LoadControlCategoryTypeRecommendation,
+			scope:       model.ScopeTypeTypeSelfConsumption,
+		})
+	})
 }
 
-type CemOSCEVSuite struct {
+type EVLimitSuite struct {
 	suite.Suite
 
-	sut *OSCEV
+	useCaseName model.UseCaseNameType
+	category    model.LoadControlCategoryType
+	scope       model.ScopeTypeType
+	setup       bool
+	sut         *EVLimit
 
 	service api.ServiceInterface
 
 	remoteDevice     spineapi.DeviceRemoteInterface
 	mockRemoteEntity *spinemocks.EntityRemoteInterface
 	evEntity         spineapi.EntityRemoteInterface
-	eventCalled      bool
+
+	eventCalled bool
 }
 
-func (s *CemOSCEVSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
+func (s *EVLimitSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
 	s.eventCalled = true
 }
 
-func (s *CemOSCEVSuite) BeforeTest(suiteName, testName string) {
+func (s *EVLimitSuite) BeforeTest(suiteName, testName string) {
 	s.eventCalled = false
 	cert, _ := cert.CreateCertificate("test", "test", "DE", "test")
 	configuration, _ := api.NewConfiguration(
@@ -71,7 +90,7 @@ func (s *CemOSCEVSuite) BeforeTest(suiteName, testName string) {
 	mockRemoteFeature.EXPECT().Operations().Return(nil).Maybe()
 
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
-	s.sut = NewOSCEV(localEntity, s.Event)
+	s.sut = New(localEntity, s.Event, s.useCaseName, s.category, s.scope, s.setup, "support", "currentlimits", "limit")
 	_ = s.sut.AddFeatures()
 	s.sut.AddUseCase()
 
@@ -83,7 +102,6 @@ func (s *CemOSCEVSuite) BeforeTest(suiteName, testName string) {
 	}
 
 	var entities []spineapi.EntityRemoteInterface
-
 	s.remoteDevice, entities = setupDevices(s.service, s.T())
 	s.evEntity = entities[1]
 }
@@ -105,40 +123,30 @@ func setupDevices(
 
 	var remoteFeatures = []struct {
 		featureType   model.FeatureTypeType
-		role          model.RoleType
 		supportedFcts []model.FunctionType
 	}{
 		{model.FeatureTypeTypeElectricalConnection,
-			model.RoleTypeServer,
 			[]model.FunctionType{
 				model.FunctionTypeElectricalConnectionParameterDescriptionListData,
 				model.FunctionTypeElectricalConnectionPermittedValueSetListData,
 			},
 		},
 		{model.FeatureTypeTypeMeasurement,
-			model.RoleTypeServer,
 			[]model.FunctionType{
 				model.FunctionTypeMeasurementDescriptionListData,
 			},
 		},
 		{model.FeatureTypeTypeLoadControl,
-			model.RoleTypeServer,
 			[]model.FunctionType{
 				model.FunctionTypeLoadControlLimitDescriptionListData,
 				model.FunctionTypeLoadControlLimitConstraintsListData,
 				model.FunctionTypeLoadControlLimitListData,
 			},
 		},
-		{model.FeatureTypeTypeElectricalConnection,
-			model.RoleTypeServer,
-			[]model.FunctionType{
-				model.FunctionTypeElectricalConnectionParameterDescriptionListData,
-				model.FunctionTypeElectricalConnectionPermittedValueSetListData,
-			},
-		},
 		{model.FeatureTypeTypeDeviceDiagnosis,
-			model.RoleTypeClient,
-			[]model.FunctionType{},
+			[]model.FunctionType{
+				model.FunctionTypeDeviceDiagnosisStateData,
+			},
 		},
 	}
 
@@ -163,7 +171,7 @@ func setupDevices(
 					Feature: util.Ptr(model.AddressFeatureType(index)),
 				},
 				FeatureType:       util.Ptr(feature.featureType),
-				Role:              util.Ptr(feature.role),
+				Role:              util.Ptr(model.RoleTypeServer),
 				SupportedFunction: supportedFcts,
 			},
 		}
