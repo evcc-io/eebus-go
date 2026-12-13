@@ -332,6 +332,12 @@ func (s *UseCaseSuite) Test_ConnectedHandler() {
 	})
 	s.announce(s.uc, evAddress, model.UseCaseActorTypeEV, []model.UseCaseScenarioSupportType{1, 2, 3})
 	assert.Len(s.T(), connected, 2)
+
+	// an entity that lost all its scenarios is connected again when one comes back
+	s.announce(s.uc, evAddress, model.UseCaseActorTypeEV, []model.UseCaseScenarioSupportType{})
+	assert.Len(s.T(), connected, 2)
+	s.announce(s.uc, evAddress, model.UseCaseActorTypeEV, []model.UseCaseScenarioSupportType{2})
+	assert.Len(s.T(), connected, 3)
 }
 
 // the use case may be announced with the address of the parent of the compatible entity or of the device
