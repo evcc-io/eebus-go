@@ -262,7 +262,7 @@ func (h *controlbox) ServiceAutoTrusted(service api.ServiceInterface, identity s
 
 func (h *controlbox) sendConsumptionLimit(entity spineapi.EntityRemoteInterface) {
 	scenarios := h.uclpc.AvailableScenariosForEntity(entity)
-	if !slices.Contains(scenarios, 1) {
+	if !slices.Contains(scenarios, ucapi.LPCLimit) {
 		return
 	}
 
@@ -311,7 +311,7 @@ func (h *controlbox) OnLPCEvent(ski string, device spineapi.DeviceRemoteInterfac
 
 func (h *controlbox) sendProductionLimit(entity spineapi.EntityRemoteInterface) {
 	scenarios := h.uclpp.AvailableScenariosForEntity(entity)
-	if !slices.Contains(scenarios, 1) {
+	if !slices.Contains(scenarios, ucapi.LPPLimit) {
 		return
 	}
 
