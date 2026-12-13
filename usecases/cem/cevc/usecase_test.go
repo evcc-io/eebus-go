@@ -26,4 +26,5 @@ func (s *CemCEVCSuite) Test_UseCaseActor() {
 	assert.True(s.T(), ok)
 	assert.Len(s.T(), data.UseCaseInformation, 1)
 	assert.Equal(s.T(), model.UseCaseActorTypeCEM, *data.UseCaseInformation[0].Actor)
+	assert.Equal(s.T(), []model.UseCaseScenarioSupportType{1, 2, 3, 4, 5, 6, 7, 8}, data.UseCaseInformation[0].UseCaseSupport[0].ScenarioSupport)
 }

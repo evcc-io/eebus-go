@@ -13,7 +13,7 @@ type VABD struct {
 	*usecase.UseCaseBase
 }
 
-var _ ucapi.CemVABDInterface = (*VABD)(nil)
+var _ ucapi.VaVABDInterface = (*VABD)(nil)
 
 // Add support for the Visualization of Aggregated Battery Data (VABD) use case
 // as a Visualization Appliance actor

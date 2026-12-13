@@ -13,7 +13,7 @@ type VAPD struct {
 	*usecase.UseCaseBase
 }
 
-var _ ucapi.CemVAPDInterface = (*VAPD)(nil)
+var _ ucapi.VaVAPDInterface = (*VAPD)(nil)
 
 // Add support for the Visualization of Aggregated Photovoltaic Data (VAPD) use case
 // as a Visualization Appliance actor
