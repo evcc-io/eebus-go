@@ -31,7 +31,7 @@ func TestLPC(t *testing.T) {
 	s := service.NewService(configuration, serviceHandler)
 	assert.Nil(t, s.Setup())
 
-	sut := NewLPC(s.LocalDevice().EntityForType(model.EntityTypeTypeCEM), nil)
+	sut := NewLPC(s.LocalDevice().EntityForType(model.EntityTypeTypeCEM), nil, true)
 	assert.Nil(t, sut.AddFeatures())
 
 	limit := ucapi.LoadLimit{Value: 1000, IsChangeable: true, IsActive: true}
@@ -54,7 +54,7 @@ func TestLPC(t *testing.T) {
 	assert.Equal(t, 10.0, nominalMax)
 }
 
-// scenario 4 is optional for a Controllable System
+// scenario 4 is only recommended for a Controllable System
 func TestLPCWithoutNominalMax(t *testing.T) {
 	cert, _ := cert.CreateCertificate("test", "test", "DE", "test")
 	configuration, _ := api.NewConfiguration(
@@ -71,7 +71,7 @@ func TestLPCWithoutNominalMax(t *testing.T) {
 	assert.Nil(t, s.Setup())
 
 	localEntity := s.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
-	sut := NewLPCWithoutNominalMax(localEntity, nil)
+	sut := NewLPC(localEntity, nil, false)
 	assert.Nil(t, sut.AddFeatures())
 	sut.AddUseCase()
 

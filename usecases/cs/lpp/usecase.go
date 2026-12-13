@@ -27,17 +27,9 @@ var _ ucapi.CsLPPInterface = (*LPP)(nil)
 // Parameters:
 //   - localEntity: The local entity which should support the use case
 //   - eventCB: The callback to be called when an event is triggered (optional, can be nil)
-func NewLPP(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCallback) *LPP {
-	return newLPP(localEntity, eventCB, false)
-}
-
-// Same as NewLPP, but without the optional scenario 4: only scenarios 1 to 3 are
-// announced and ProductionNominalMax and SetProductionNominalMax return an error
-func NewLPPWithoutNominalMax(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCallback) *LPP {
-	return newLPP(localEntity, eventCB, true)
-}
-
-func newLPP(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCallback, noNominalMax bool) *LPP {
+//   - nominalMax: Support the recommended scenario 4. Without it only scenarios 1 to 3 are announced
+//     and ProductionNominalMax and SetProductionNominalMax return an error
+func NewLPP(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCallback, nominalMax bool) *LPP {
 	pl := powerlimit.New(localEntity, eventCB, powerlimit.Config{
 		Name:                               "LPP",
 		UseCase:                            model.UseCaseNameTypeLimitationOfPowerProduction,
@@ -45,7 +37,7 @@ func newLPP(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCa
 		FailsafeLimitKey:                   model.DeviceConfigurationKeyNameTypeFailsafeProductionActivePowerLimit,
 		PowerNominalMax:                    model.ElectricalConnectionCharacteristicTypeTypePowerProductionNominalMax,
 		ContractualNominalMax:              model.ElectricalConnectionCharacteristicTypeTypeContractualProductionNominalMax,
-		NoNominalMax:                       noNominalMax,
+		NoNominalMax:                       !nominalMax,
 		UseCaseSupportUpdate:               UseCaseSupportUpdate,
 		DataUpdateLimit:                    DataUpdateLimit,
 		LimitWriteApprovalRequired:         LimitWriteApprovalRequired,

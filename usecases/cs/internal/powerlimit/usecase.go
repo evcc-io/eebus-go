@@ -26,7 +26,7 @@ type Config struct {
 	PowerNominalMax       model.ElectricalConnectionCharacteristicTypeType
 	ContractualNominalMax model.ElectricalConnectionCharacteristicTypeType
 
-	// do not support the optional scenario 4
+	// do not support scenario 4, which is only recommended for a Controllable System
 	NoNominalMax bool
 
 	UseCaseSupportUpdate               api.EventType

@@ -27,17 +27,9 @@ var _ ucapi.CsLPCInterface = (*LPC)(nil)
 // Parameters:
 //   - localEntity: The local entity which should support the use case
 //   - eventCB: The callback to be called when an event is triggered (optional, can be nil)
-func NewLPC(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCallback) *LPC {
-	return newLPC(localEntity, eventCB, false)
-}
-
-// Same as NewLPC, but without the optional scenario 4: only scenarios 1 to 3 are
-// announced and ConsumptionNominalMax and SetConsumptionNominalMax return an error
-func NewLPCWithoutNominalMax(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCallback) *LPC {
-	return newLPC(localEntity, eventCB, true)
-}
-
-func newLPC(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCallback, noNominalMax bool) *LPC {
+//   - nominalMax: Support the recommended scenario 4. Without it only scenarios 1 to 3 are announced
+//     and ConsumptionNominalMax and SetConsumptionNominalMax return an error
+func NewLPC(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCallback, nominalMax bool) *LPC {
 	pl := powerlimit.New(localEntity, eventCB, powerlimit.Config{
 		Name:                               "LPC",
 		UseCase:                            model.UseCaseNameTypeLimitationOfPowerConsumption,
@@ -45,7 +37,7 @@ func newLPC(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCa
 		FailsafeLimitKey:                   model.DeviceConfigurationKeyNameTypeFailsafeConsumptionActivePowerLimit,
 		PowerNominalMax:                    model.ElectricalConnectionCharacteristicTypeTypePowerConsumptionNominalMax,
 		ContractualNominalMax:              model.ElectricalConnectionCharacteristicTypeTypeContractualConsumptionNominalMax,
-		NoNominalMax:                       noNominalMax,
+		NoNominalMax:                       !nominalMax,
 		UseCaseSupportUpdate:               UseCaseSupportUpdate,
 		DataUpdateLimit:                    DataUpdateLimit,
 		LimitWriteApprovalRequired:         LimitWriteApprovalRequired,
