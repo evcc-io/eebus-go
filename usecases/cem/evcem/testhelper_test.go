@@ -35,7 +35,8 @@ type CemEVCEMSuite struct {
 	mockRemoteEntity *spinemocks.EntityRemoteInterface
 	evEntity         spineapi.EntityRemoteInterface
 
-	eventCalled bool
+	writeHandler *shipmocks.ShipConnectionDataWriterInterface
+	eventCalled  bool
 }
 
 func (s *CemEVCEMSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
@@ -74,7 +75,7 @@ func (s *CemEVCEMSuite) BeforeTest(suiteName, testName string) {
 	s.sut.AddUseCase()
 
 	var entities []spineapi.EntityRemoteInterface
-	s.remoteDevice, entities = setupDevices(s.service, s.T())
+	s.remoteDevice, s.writeHandler, entities = setupDevices(s.service, s.T())
 	s.evEntity = entities[1]
 }
 
@@ -83,6 +84,7 @@ const remoteSki string = "testremoteski"
 func setupDevices(
 	eebusService api.ServiceInterface, t *testing.T) (
 	spineapi.DeviceRemoteInterface,
+	*shipmocks.ShipConnectionDataWriterInterface,
 	[]spineapi.EntityRemoteInterface) {
 	localDevice := eebusService.LocalDevice()
 
@@ -184,5 +186,5 @@ func setupDevices(
 
 	localDevice.AddRemoteDeviceForSki(remoteSki, remoteDevice)
 
-	return remoteDevice, entities
+	return remoteDevice, writeHandler, entities
 }

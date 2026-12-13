@@ -67,7 +67,7 @@ func (s *CemEVCCSuite) Test_Failures() {
 	payload := spineapi.EventPayload{
 		Entity: s.mockRemoteEntity,
 	}
-	s.sut.evConnected(payload)
+	s.sut.evConnected(payload.Entity)
 
 	s.sut.evConfigurationDescriptionDataUpdate(s.mockRemoteEntity)
 

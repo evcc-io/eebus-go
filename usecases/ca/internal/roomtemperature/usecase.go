@@ -59,6 +59,8 @@ func New(
 		constraintsEvent: constraintsEvent,
 	}
 
+	uc.SetConnectedHandler(uc.hvacRoomConnected)
+
 	_ = localEntity.Device().Events().Subscribe(uc)
 
 	return uc

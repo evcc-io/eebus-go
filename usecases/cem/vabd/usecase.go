@@ -4,6 +4,7 @@ import (
 	"errors"
 	"github.com/evcc-io/eebus-go/api"
 	ucapi "github.com/evcc-io/eebus-go/usecases/api"
+	"github.com/evcc-io/eebus-go/usecases/cem/internal/inverter"
 	"github.com/evcc-io/eebus-go/usecases/usecase"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
@@ -78,6 +79,10 @@ func NewVABD(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventC
 	uc := &VABD{
 		UseCaseBase: usecase,
 	}
+
+	uc.SetConnectedHandler(func(entity spineapi.EntityRemoteInterface) {
+		inverter.Connected(uc.LocalEntity, entity)
+	})
 
 	_ = localEntity.Device().Events().Subscribe(uc)
 

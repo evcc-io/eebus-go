@@ -2,7 +2,6 @@ package mgcp
 
 import (
 	"github.com/evcc-io/eebus-go/features/client"
-	internal "github.com/evcc-io/eebus-go/usecases/internal"
 	"github.com/evcc-io/eebus-go/usecases/ma/internal/measurement"
 	"github.com/evcc-io/ship-go/logging"
 	spineapi "github.com/evcc-io/spine-go/api"
@@ -15,11 +14,6 @@ func (e *MGCP) HandleEvent(payload spineapi.EventPayload) {
 	// only about events from an SGMW entity or device changes for this remote device
 
 	if !e.IsCompatibleEntityType(payload.Entity) {
-		return
-	}
-
-	if internal.IsEntityAdded(payload) {
-		e.gridConnected(payload.Entity)
 		return
 	}
 

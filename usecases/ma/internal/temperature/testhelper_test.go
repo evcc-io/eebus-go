@@ -67,8 +67,9 @@ type MonitoringSuite struct {
 	mockRemoteEntity *spinemocks.EntityRemoteInterface
 	monitoredEntity  spineapi.EntityRemoteInterface
 
-	eventCalled bool
-	lastEvent   api.EventType
+	writeHandler *shipmocks.ShipConnectionDataWriterInterface
+	eventCalled  bool
+	lastEvent    api.EventType
 }
 
 func (s *MonitoringSuite) Event(ski string, device spineapi.DeviceRemoteInterface, entity spineapi.EntityRemoteInterface, event api.EventType) {
@@ -110,7 +111,7 @@ func (s *MonitoringSuite) BeforeTest(suiteName, testName string) {
 	s.sut.AddFeatures()
 	s.sut.AddUseCase()
 
-	s.remoteDevice, s.monitoredEntity = setupDevices(s.service, s.entityType, s.T())
+	s.remoteDevice, s.writeHandler, s.monitoredEntity = setupDevices(s.service, s.entityType, s.T())
 }
 
 const remoteSki string = "testremoteski"
@@ -118,6 +119,7 @@ const remoteSki string = "testremoteski"
 func setupDevices(
 	eebusService api.ServiceInterface, entityType model.EntityTypeType, t *testing.T) (
 	spineapi.DeviceRemoteInterface,
+	*shipmocks.ShipConnectionDataWriterInterface,
 	spineapi.EntityRemoteInterface) {
 	localDevice := eebusService.LocalDevice()
 
@@ -202,5 +204,5 @@ func setupDevices(
 
 	localDevice.AddRemoteDeviceForSki(remoteSki, remoteDevice)
 
-	return remoteDevice, entities[0]
+	return remoteDevice, writeHandler, entities[0]
 }

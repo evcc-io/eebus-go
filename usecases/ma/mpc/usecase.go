@@ -93,6 +93,8 @@ func NewMPC(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCa
 		UseCaseBase: usecase,
 	}
 
+	uc.SetConnectedHandler(uc.deviceConnected)
+
 	_ = localEntity.Device().Events().Subscribe(uc)
 
 	return uc

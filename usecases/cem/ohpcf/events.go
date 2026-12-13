@@ -2,7 +2,6 @@ package ohpcf
 
 import (
 	"github.com/evcc-io/eebus-go/features/client"
-	"github.com/evcc-io/eebus-go/usecases/internal"
 	"github.com/evcc-io/ship-go/logging"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
@@ -14,10 +13,6 @@ func (o *OHPCF) HandleEvent(payload spineapi.EventPayload) {
 
 	if !o.IsCompatibleEntityType(payload.Entity) {
 		return
-	}
-
-	if internal.IsEntityAdded(payload) {
-		o.connected(payload.Entity)
 	}
 
 	if payload.Data == nil {

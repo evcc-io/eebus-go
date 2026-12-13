@@ -2,7 +2,6 @@ package mpc
 
 import (
 	"github.com/evcc-io/eebus-go/features/client"
-	internal "github.com/evcc-io/eebus-go/usecases/internal"
 	"github.com/evcc-io/eebus-go/usecases/ma/internal/measurement"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
@@ -14,11 +13,6 @@ func (e *MPC) HandleEvent(payload spineapi.EventPayload) {
 	// only about events from an SGMW entity or device changes for this remote device
 
 	if !e.IsCompatibleEntityType(payload.Entity) {
-		return
-	}
-
-	if internal.IsEntityAdded(payload) {
-		e.deviceConnected(payload.Entity)
 		return
 	}
 

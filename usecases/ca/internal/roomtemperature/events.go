@@ -4,7 +4,6 @@ import (
 	"slices"
 
 	"github.com/evcc-io/eebus-go/features/client"
-	internal "github.com/evcc-io/eebus-go/usecases/internal"
 	"github.com/evcc-io/ship-go/logging"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
@@ -14,11 +13,6 @@ import (
 // handle SPINE events
 func (e *RoomTemperature) HandleEvent(payload spineapi.EventPayload) {
 	if !e.IsCompatibleEntityType(payload.Entity) {
-		return
-	}
-
-	if internal.IsEntityAdded(payload) {
-		e.hvacRoomConnected(payload.Entity)
 		return
 	}
 

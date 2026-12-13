@@ -59,6 +59,8 @@ func New(
 		temperatureEvent: temperatureEvent,
 	}
 
+	uc.SetConnectedHandler(uc.deviceConnected)
+
 	_ = localEntity.Device().Events().Subscribe(uc)
 
 	return uc

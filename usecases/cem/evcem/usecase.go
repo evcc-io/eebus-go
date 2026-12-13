@@ -78,6 +78,8 @@ func NewEVCEM(
 		service:     service,
 	}
 
+	uc.SetConnectedHandler(uc.evConnected)
+
 	_ = localEntity.Device().Events().Subscribe(uc)
 
 	return uc

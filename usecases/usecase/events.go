@@ -59,33 +59,45 @@ func (u *UseCaseBase) useCaseDataUpdate(
 			// ignore the UseCaseAvailable flag entirely and proceed with setup,
 			// even when the remote server reports UseCaseAvailable=false.
 			if support.UseCaseName == nil ||
-				*support.UseCaseName != u.UseCaseName ||
-				support.ScenarioSupport == nil {
+				*support.UseCaseName != u.UseCaseName {
 				continue
 			}
 
 			// TODO: check the version and compare them for compatibility, it may be required to provide a minimmal compatible version
 			// but then also the question is what to do if the version is newer
 
-			entitiesToCheck := []spineapi.EntityRemoteInterface{}
+			var ucEntity spineapi.EntityRemoteInterface
 
 			// if the address is given, use that for further checks
 			if uc.Address != nil {
-				ucEntity := remoteDevice.Entity(uc.Address.Entity)
+				ucEntity = remoteDevice.Entity(uc.Address.Entity)
 				// the PMCP EVSE reports EV use cases with the address of the EVSE
 				if *uc.Actor == model.UseCaseActorTypeEV && len(uc.Address.Entity) == 1 {
 					// add the EV subentity to the address
 					evAddress := append(uc.Address.Entity, 1)
 					ucEntity = remoteDevice.Entity(evAddress)
 				}
-				if ucEntity != nil {
-					entitiesToCheck = append(entitiesToCheck, ucEntity)
-				}
 			}
 
-			// if no entity was defined/found, go over all known entities and search for one or multiple
-			if len(entitiesToCheck) == 0 {
+			entitiesToCheck := []spineapi.EntityRemoteInterface{}
+
+			switch {
+			case ucEntity == nil:
+				// if no entity was defined/found, go over all known entities and search for one or multiple
 				entitiesToCheck = remoteDevice.Entities()
+			case u.IsCompatibleEntityType(ucEntity):
+				entitiesToCheck = append(entitiesToCheck, ucEntity)
+			default:
+				// the use case may be announced with the address of a parent entity or of the device
+				parent := ucEntity.Address().Entity
+				if ucEntity.EntityType() == model.EntityTypeTypeDeviceInformation {
+					parent = nil
+				}
+				for _, entity := range remoteDevice.Entities() {
+					if address := entity.Address().Entity; len(address) > len(parent) && slices.Equal(address[:len(parent)], parent) {
+						entitiesToCheck = append(entitiesToCheck, entity)
+					}
+				}
 			}
 
 			for _, entity := range entitiesToCheck {
@@ -97,7 +109,8 @@ func (u *UseCaseBase) useCaseDataUpdate(
 
 				// go over each scenario this use case supports and check if the required server features are available
 				for _, scenario := range u.useCaseScenarios {
-					if !slices.Contains(support.ScenarioSupport, scenario.Scenario) {
+					// without announced scenarios, only the server features tell which ones are available
+					if support.ScenarioSupport != nil && !slices.Contains(support.ScenarioSupport, scenario.Scenario) {
 						continue
 					}
 

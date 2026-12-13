@@ -14,10 +14,6 @@ func (e *PowerLimit) HandleEvent(payload spineapi.EventPayload) {
 	if !e.IsCompatibleEntityType(payload.Entity) {
 		return
 	}
-	if internal.IsEntityAdded(payload) {
-		e.connected(payload.Entity)
-		return
-	}
 
 	if internal.IsHeartbeat(payload) && e.EventCB != nil {
 		e.EventCB(payload.Ski, payload.Device, payload.Entity, e.events.Heartbeat)

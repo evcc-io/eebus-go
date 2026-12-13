@@ -70,6 +70,8 @@ func NewVAPD(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventC
 		UseCaseBase: usecase,
 	}
 
+	uc.SetConnectedHandler(uc.inverterConnected)
+
 	_ = localEntity.Device().Events().Subscribe(uc)
 
 	return uc

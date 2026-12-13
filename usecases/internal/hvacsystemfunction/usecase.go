@@ -86,6 +86,8 @@ func New(
 		ext:                ext,
 	}
 
+	uc.SetConnectedHandler(uc.entityConnected)
+
 	_ = localEntity.Device().Events().Subscribe(uc)
 
 	return uc

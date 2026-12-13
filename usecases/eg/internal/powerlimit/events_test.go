@@ -1,10 +1,13 @@
 package powerlimit
 
 import (
+	"bytes"
+
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
 	"github.com/evcc-io/spine-go/util"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 )
 
 func (s *PowerLimitSuite) Test_Events() {
@@ -52,6 +55,60 @@ func (s *PowerLimitSuite) Test_Events() {
 
 	payload.Data = util.Ptr(model.NodeManagementUseCaseDataType{})
 	s.sut.HandleEvent(payload)
+}
+
+// set the use case data of the remote device and process it
+func (s *PowerLimitSuite) announce(actor model.UseCaseActorType) {
+	data := &model.NodeManagementUseCaseDataType{}
+	data.AddUseCaseSupport(
+		model.FeatureAddressType{Device: s.remoteDevice.Address(), Entity: s.monitoredEntity.Address().Entity},
+		actor,
+		s.useCaseName,
+		"1.0.0",
+		"release",
+		true,
+		[]model.UseCaseScenarioSupportType{1, 2, 3, 4})
+	nodeFeature := s.remoteDevice.FeatureByEntityTypeAndRole(
+		s.remoteDevice.Entity([]model.AddressEntityType{0}), model.FeatureTypeTypeNodeManagement, model.RoleTypeSpecial)
+	_, _ = nodeFeature.UpdateData(true, model.FunctionTypeNodeManagementUseCaseData, data, nil, nil)
+
+	s.sut.UseCaseBase.HandleEvent(spineapi.EventPayload{
+		Ski:        remoteSki,
+		Device:     s.remoteDevice,
+		EventType:  spineapi.EventTypeDataChange,
+		ChangeType: spineapi.ElementChangeUpdate,
+		Data:       data,
+	})
+}
+
+// the remote entity is only set up once it announces the use case as Controllable System
+func (s *PowerLimitSuite) Test_Connected() {
+	s.sut.HandleEvent(spineapi.EventPayload{
+		Ski:        remoteSki,
+		Device:     s.remoteDevice,
+		Entity:     s.monitoredEntity,
+		EventType:  spineapi.EventTypeEntityChange,
+		ChangeType: spineapi.ElementChangeAdd,
+	})
+	s.writeHandler.AssertNotCalled(s.T(), "WriteShipMessageWithPayload", mock.Anything)
+
+	// another Energy Guard providing the same server features
+	s.announce(model.UseCaseActorTypeEnergyGuard)
+	s.writeHandler.AssertNotCalled(s.T(), "WriteShipMessageWithPayload", mock.Anything)
+
+	s.announce(model.UseCaseActorTypeControllableSystem)
+	var subscriptions, bindings int
+	for _, call := range s.writeHandler.Calls {
+		msg, _ := call.Arguments.Get(0).([]byte)
+		if bytes.Contains(msg, []byte("nodeManagementSubscriptionRequestCall")) {
+			subscriptions++
+		}
+		if bytes.Contains(msg, []byte("nodeManagementBindingRequestCall")) {
+			bindings++
+		}
+	}
+	assert.Equal(s.T(), 4, subscriptions)
+	assert.Equal(s.T(), 2, bindings)
 }
 
 func (s *PowerLimitSuite) Test_Failures() {
