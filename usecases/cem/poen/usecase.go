@@ -169,7 +169,7 @@ func (e *POEN) AddFeatures() error {
 		}
 
 		// curves are offered without values after a (re)start, section 2.2.2.1
-		if err := ts.UpdateData(model.TimeSeriesDataType{
+		if err := ts.UpdateDataForId(model.TimeSeriesDataType{
 			TimeSeriesId:   id,
 			TimeSeriesSlot: []model.TimeSeriesSlotType{},
 		}); err != nil {

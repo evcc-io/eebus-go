@@ -15,10 +15,19 @@ func NewTimeSeriesServerInterface(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *TimeSeriesServerInterface {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &TimeSeriesServerInterface{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -62,7 +71,7 @@ type TimeSeriesServerInterface_AddDescription_Call struct {
 
 // AddDescription is a helper method to define mock.On call
 //   - description model.TimeSeriesDescriptionDataType
-func (_e *TimeSeriesServerInterface_Expecter) AddDescription(description interface{}) *TimeSeriesServerInterface_AddDescription_Call {
+func (_e *TimeSeriesServerInterface_Expecter) AddDescription(description any) *TimeSeriesServerInterface_AddDescription_Call {
 	return &TimeSeriesServerInterface_AddDescription_Call{Call: _e.mock.On("AddDescription", description)}
 }
 
@@ -179,7 +188,7 @@ type TimeSeriesServerInterface_GetDataForFilter_Call struct {
 
 // GetDataForFilter is a helper method to define mock.On call
 //   - filter model.TimeSeriesDescriptionDataType
-func (_e *TimeSeriesServerInterface_Expecter) GetDataForFilter(filter interface{}) *TimeSeriesServerInterface_GetDataForFilter_Call {
+func (_e *TimeSeriesServerInterface_Expecter) GetDataForFilter(filter any) *TimeSeriesServerInterface_GetDataForFilter_Call {
 	return &TimeSeriesServerInterface_GetDataForFilter_Call{Call: _e.mock.On("GetDataForFilter", filter)}
 }
 
@@ -241,7 +250,7 @@ type TimeSeriesServerInterface_GetDescriptionsForFilter_Call struct {
 
 // GetDescriptionsForFilter is a helper method to define mock.On call
 //   - filter model.TimeSeriesDescriptionDataType
-func (_e *TimeSeriesServerInterface_Expecter) GetDescriptionsForFilter(filter interface{}) *TimeSeriesServerInterface_GetDescriptionsForFilter_Call {
+func (_e *TimeSeriesServerInterface_Expecter) GetDescriptionsForFilter(filter any) *TimeSeriesServerInterface_GetDescriptionsForFilter_Call {
 	return &TimeSeriesServerInterface_GetDescriptionsForFilter_Call{Call: _e.mock.On("GetDescriptionsForFilter", filter)}
 }
 
@@ -292,7 +301,7 @@ type TimeSeriesServerInterface_UpdateConstraints_Call struct {
 
 // UpdateConstraints is a helper method to define mock.On call
 //   - data model.TimeSeriesConstraintsDataType
-func (_e *TimeSeriesServerInterface_Expecter) UpdateConstraints(data interface{}) *TimeSeriesServerInterface_UpdateConstraints_Call {
+func (_e *TimeSeriesServerInterface_Expecter) UpdateConstraints(data any) *TimeSeriesServerInterface_UpdateConstraints_Call {
 	return &TimeSeriesServerInterface_UpdateConstraints_Call{Call: _e.mock.On("UpdateConstraints", data)}
 }
 
@@ -319,12 +328,12 @@ func (_c *TimeSeriesServerInterface_UpdateConstraints_Call) RunAndReturn(run fun
 	return _c
 }
 
-// UpdateData provides a mock function for the type TimeSeriesServerInterface
-func (_mock *TimeSeriesServerInterface) UpdateData(data model.TimeSeriesDataType) error {
+// UpdateDataForId provides a mock function for the type TimeSeriesServerInterface
+func (_mock *TimeSeriesServerInterface) UpdateDataForId(data model.TimeSeriesDataType) error {
 	ret := _mock.Called(data)
 
 	if len(ret) == 0 {
-		panic("no return value specified for UpdateData")
+		panic("no return value specified for UpdateDataForId")
 	}
 
 	var r0 error
@@ -336,18 +345,18 @@ func (_mock *TimeSeriesServerInterface) UpdateData(data model.TimeSeriesDataType
 	return r0
 }
 
-// TimeSeriesServerInterface_UpdateData_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateData'
-type TimeSeriesServerInterface_UpdateData_Call struct {
+// TimeSeriesServerInterface_UpdateDataForId_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateDataForId'
+type TimeSeriesServerInterface_UpdateDataForId_Call struct {
 	*mock.Call
 }
 
-// UpdateData is a helper method to define mock.On call
+// UpdateDataForId is a helper method to define mock.On call
 //   - data model.TimeSeriesDataType
-func (_e *TimeSeriesServerInterface_Expecter) UpdateData(data interface{}) *TimeSeriesServerInterface_UpdateData_Call {
-	return &TimeSeriesServerInterface_UpdateData_Call{Call: _e.mock.On("UpdateData", data)}
+func (_e *TimeSeriesServerInterface_Expecter) UpdateDataForId(data any) *TimeSeriesServerInterface_UpdateDataForId_Call {
+	return &TimeSeriesServerInterface_UpdateDataForId_Call{Call: _e.mock.On("UpdateDataForId", data)}
 }
 
-func (_c *TimeSeriesServerInterface_UpdateData_Call) Run(run func(data model.TimeSeriesDataType)) *TimeSeriesServerInterface_UpdateData_Call {
+func (_c *TimeSeriesServerInterface_UpdateDataForId_Call) Run(run func(data model.TimeSeriesDataType)) *TimeSeriesServerInterface_UpdateDataForId_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 model.TimeSeriesDataType
 		if args[0] != nil {
@@ -360,12 +369,12 @@ func (_c *TimeSeriesServerInterface_UpdateData_Call) Run(run func(data model.Tim
 	return _c
 }
 
-func (_c *TimeSeriesServerInterface_UpdateData_Call) Return(err error) *TimeSeriesServerInterface_UpdateData_Call {
+func (_c *TimeSeriesServerInterface_UpdateDataForId_Call) Return(err error) *TimeSeriesServerInterface_UpdateDataForId_Call {
 	_c.Call.Return(err)
 	return _c
 }
 
-func (_c *TimeSeriesServerInterface_UpdateData_Call) RunAndReturn(run func(data model.TimeSeriesDataType) error) *TimeSeriesServerInterface_UpdateData_Call {
+func (_c *TimeSeriesServerInterface_UpdateDataForId_Call) RunAndReturn(run func(data model.TimeSeriesDataType) error) *TimeSeriesServerInterface_UpdateDataForId_Call {
 	_c.Call.Return(run)
 	return _c
 }

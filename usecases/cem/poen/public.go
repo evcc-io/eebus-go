@@ -118,7 +118,7 @@ func (e *POEN) setFallbackCurve(c curve, slots []ucapi.PowerLimitCurveSlot) erro
 		return err
 	}
 
-	return ts.UpdateData(data)
+	return ts.UpdateDataForId(data)
 }
 
 // Scenario 1
@@ -172,7 +172,7 @@ func (e *POEN) ClearPowerLimitationCurves() error {
 			return err
 		}
 
-		if err := ts.UpdateData(model.TimeSeriesDataType{
+		if err := ts.UpdateDataForId(model.TimeSeriesDataType{
 			TimeSeriesId:   &id,
 			TimeSeriesSlot: []model.TimeSeriesSlotType{},
 		}); err != nil {

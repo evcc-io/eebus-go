@@ -2,7 +2,6 @@ package server
 
 import (
 	"errors"
-	"slices"
 
 	"github.com/evcc-io/eebus-go/api"
 	"github.com/evcc-io/eebus-go/features/internal"
@@ -17,24 +16,24 @@ type TimeSeries struct {
 	*internal.TimeSeriesCommon
 }
 
-var _ api.TimeSeriesServerInterface = (*TimeSeries)(nil)
-
 func NewTimeSeries(localEntity spineapi.EntityLocalInterface) (*TimeSeries, error) {
 	feature, err := NewFeature(model.FeatureTypeTypeTimeSeries, localEntity)
 	if err != nil {
 		return nil, err
 	}
 
-	ts := &TimeSeries{
+	t := &TimeSeries{
 		Feature:          feature,
 		TimeSeriesCommon: internal.NewLocalTimeSeries(feature.featureLocal),
 	}
 
-	return ts, nil
+	return t, nil
 }
 
-// Add a new description data set without timeSeriesId and return the assigned timeSeriesId,
-// will return nil if the data set could not be added
+var _ api.TimeSeriesServerInterface = (*TimeSeries)(nil)
+
+// Add a new description data set without timeSeriesId and return the new timeSeriesId,
+// or nil if the data set could not be added
 func (t *TimeSeries) AddDescription(
 	description model.TimeSeriesDescriptionDataType,
 ) *model.TimeSeriesIdType {
@@ -88,28 +87,31 @@ func (t *TimeSeries) UpdateConstraints(data model.TimeSeriesConstraintsDataType)
 	return nil
 }
 
-// Set or replace the data set of a timeSeriesId
-func (t *TimeSeries) UpdateData(data model.TimeSeriesDataType) error {
+// Replace the data set of data.TimeSeriesId, including all of its slots
+func (t *TimeSeries) UpdateDataForId(data model.TimeSeriesDataType) error {
 	if data.TimeSeriesId == nil {
 		return api.ErrMissingData
 	}
 
-	// a partial update drops a data set with an empty slot list as key-only, so the whole list is replaced
-	// shortcut: read-modify-write is not atomic with remote writes, use a spine update once it keeps empty slot lists
-	list := &model.TimeSeriesListDataType{}
-	if current, ok := t.featureLocal.DataCopy(model.FunctionTypeTimeSeriesListData).(*model.TimeSeriesListDataType); ok && current != nil {
-		list = current
+	if desc, err := t.GetDescriptionsForFilter(model.TimeSeriesDescriptionDataType{TimeSeriesId: data.TimeSeriesId}); err != nil || len(desc) == 0 {
+		return api.ErrDataNotAvailable
 	}
 
-	if i := slices.IndexFunc(list.TimeSeriesData, func(item model.TimeSeriesDataType) bool {
-		return item.TimeSeriesId != nil && *item.TimeSeriesId == *data.TimeSeriesId
-	}); i >= 0 {
-		list.TimeSeriesData[i] = data
-	} else {
-		list.TimeSeriesData = append(list.TimeSeriesData, data)
+	partial := model.NewFilterTypePartial()
+	datalist := &model.TimeSeriesListDataType{
+		TimeSeriesData: []model.TimeSeriesDataType{data},
 	}
 
-	t.featureLocal.SetData(model.FunctionTypeTimeSeriesListData, list)
+	// delete the old slots first, a merge would keep slots the new data no longer has
+	deleteFilter := &model.FilterType{
+		TimeSeriesListDataSelectors: &model.TimeSeriesListDataSelectorsType{
+			TimeSeriesId: data.TimeSeriesId,
+		},
+	}
+
+	if err := t.featureLocal.UpdateData(model.FunctionTypeTimeSeriesListData, datalist, partial, deleteFilter); err != nil {
+		return errors.New(err.String())
+	}
 
 	return nil
 }

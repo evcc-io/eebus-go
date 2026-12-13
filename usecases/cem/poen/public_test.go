@@ -21,7 +21,7 @@ func (s *POENSuite) Test_LimitCurves() {
 	ts, err := server.NewTimeSeries(s.sut.LocalEntity)
 	assert.Nil(s.T(), err)
 	start := time.Now().UTC().Truncate(time.Second)
-	assert.Nil(s.T(), ts.UpdateData(model.TimeSeriesDataType{
+	assert.Nil(s.T(), ts.UpdateDataForId(model.TimeSeriesDataType{
 		TimeSeriesId:   util.Ptr(model.TimeSeriesIdType(0)),
 		TimeSeriesSlot: slots(start, time.Hour, [2]float64{100, 5000}),
 	}))
