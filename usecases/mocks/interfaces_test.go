@@ -8,6 +8,7 @@ import (
 // Fails to compile when a mock drifts from its interface; regenerate with mockery.
 var (
 	_ api.CaCDSFInterface         = (*mocks.CaCDSFInterface)(nil)
+	_ api.CaCDTInterface          = (*mocks.CaCDTInterface)(nil)
 	_ api.CaCRCSFInterface        = (*mocks.CaCRCSFInterface)(nil)
 	_ api.CaCRCTInterface         = (*mocks.CaCRCTInterface)(nil)
 	_ api.CaCRHSFInterface        = (*mocks.CaCRHSFInterface)(nil)
@@ -20,6 +21,7 @@ var (
 	_ api.CemOHPCFInterface       = (*mocks.CemOHPCFInterface)(nil)
 	_ api.CemOPEVInterface        = (*mocks.CemOPEVInterface)(nil)
 	_ api.CemOSCEVInterface       = (*mocks.CemOSCEVInterface)(nil)
+	_ api.CemPODFInterface        = (*mocks.CemPODFInterface)(nil)
 	_ api.CemVABDInterface        = (*mocks.CemVABDInterface)(nil)
 	_ api.CemVAPDInterface        = (*mocks.CemVAPDInterface)(nil)
 	_ api.CsLPCInterface          = (*mocks.CsLPCInterface)(nil)
