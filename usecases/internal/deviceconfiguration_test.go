@@ -243,3 +243,40 @@ func (s *InternalSuite) Test_GroupPendingDeviceConfigurations_ReturnsEmptyResult
 
 	assert.Empty(s.T(), groupedConfigurations)
 }
+
+func (s *InternalSuite) Test_ConfigurationWriteRequiresApproval_FailsafeLimitSign() {
+	for _, keyName := range []model.DeviceConfigurationKeyNameType{
+		model.DeviceConfigurationKeyNameTypeFailsafeConsumptionActivePowerLimit,
+		model.DeviceConfigurationKeyNameTypeFailsafeProductionActivePowerLimit,
+	} {
+		configsToApprove := map[model.DeviceConfigurationKeyNameType]struct{}{keyName: {}}
+		dcs, err := server.NewDeviceConfiguration(s.localEntity)
+		require.NoError(s.T(), err)
+		keyId := dcs.AddKeyValueDescription(model.DeviceConfigurationKeyValueDescriptionDataType{
+			KeyName:   util.Ptr(keyName),
+			ValueType: util.Ptr(model.DeviceConfigurationKeyValueTypeTypeScaledNumber),
+		})
+		require.NotNil(s.T(), keyId)
+
+		for _, tc := range []struct {
+			value float64
+			valid bool
+		}{
+			{-1, false},
+			{0, true},
+			{4200, true},
+		} {
+			data := []model.DeviceConfigurationKeyValueDataType{{
+				KeyId: keyId,
+				Value: &model.DeviceConfigurationKeyValueValueType{ScaledNumber: model.NewScaledNumberType(tc.value)},
+			}}
+			msg := spineapi.Message{
+				RequestHeader: &model.HeaderType{MsgCounter: util.Ptr(model.MsgCounterType(1))},
+				Cmd:           model.CmdType{DeviceConfigurationKeyValueListData: &model.DeviceConfigurationKeyValueListDataType{DeviceConfigurationKeyValueData: data}},
+			}
+			approvalRequired, err := ConfigurationWriteRequiresApproval(&msg, s.localEntity, configsToApprove)
+			assert.Equal(s.T(), tc.valid, err == nil, keyName, tc.value)
+			assert.Equal(s.T(), tc.valid, approvalRequired, keyName, tc.value)
+		}
+	}
+}
