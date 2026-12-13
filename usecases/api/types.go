@@ -107,6 +107,15 @@ type ChargePlanSlotValue struct {
 	MaxValue float64   // maximum power value
 }
 
+// Contains details about a power forecast slot, positive values are consumption, negative production
+type PowerForecastSlot struct {
+	Start    time.Time     // the start time of the slot
+	Duration time.Duration // the duration of the slot
+	Value    float64       // expected power in W
+	MinValue *float64      // minimum power in W, optional
+	MaxValue *float64      // maximum power in W, optional
+}
+
 // Details about the time slot constraints
 type TimeSlotConstraints struct {
 	MinSlots             uint          // the minimum number of slots, no minimum if 0
@@ -120,6 +129,23 @@ type TimeSlotConstraints struct {
 type IncentiveSlotConstraints struct {
 	MinSlots uint // the minimum number of slots, no minimum if 0
 	MaxSlots uint // the maximum number of slots, unlimited if 0
+}
+
+// Contains the charging summary of a charging session
+type ChargingSummary struct {
+	Start     time.Time                 // start of the charging session, the time period is omitted if zero
+	End       time.Time                 // end of the charging session, now if zero
+	Energy    float64                   // charged energy in Wh
+	Cost      float64                   // total cost of the charged energy
+	Currency  model.CurrencyType        // currency of the cost, e.g. EUR
+	Positions []ChargingSummaryPosition // optional shares of grid and self-produced energy
+}
+
+// Contains the share of an energy source in a charging summary
+type ChargingSummaryPosition struct {
+	Type             model.BillPositionTypeType // gridElectricEnergy or selfProducedElectricEnergy
+	EnergyPercentage float64                    // share of the charged energy in percent
+	CostPercentage   float64                    // share of the total cost in percent
 }
 
 // details about the boundary
@@ -237,17 +263,26 @@ type Setpoint struct {
 	OperationModes []HvacOperationModeType
 }
 
-// constraints for an HVAC temperature setpoint
+// constraints for a setpoint, e.g. an HVAC temperature or a battery power setpoint
 type SetpointConstraints struct {
 	// the setpoint identifier
 	Id uint
 
-	// the minimum allowed temperature value
+	// the minimum allowed setpoint value
 	MinValue float64
 
-	// the maximum allowed temperature value
+	// the maximum allowed setpoint value
 	MaxValue float64
 
-	// the step size for temperature value changes
+	// the step size for setpoint value changes
 	StepSize float64
 }
+
+// active control mode of a battery inverter
+type BatteryControlModeType string
+
+const (
+	BatteryControlModeTypePower BatteryControlModeType = "power"
+	BatteryControlModeTypePcc   BatteryControlModeType = "pcc"
+	BatteryControlModeTypeAuto  BatteryControlModeType = "auto"
+)
