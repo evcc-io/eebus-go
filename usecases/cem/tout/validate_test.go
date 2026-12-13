@@ -60,8 +60,12 @@ func TestValidateTable(t *testing.T) {
 	for name, modify := range map[string]func(*model.IncentiveTableType){
 		"no slots":        func(it *model.IncentiveTableType) { it.IncentiveSlot = nil },
 		"no timeInterval": func(it *model.IncentiveTableType) { it.IncentiveSlot[1].TimeInterval = nil },
-		"no start":        func(it *model.IncentiveTableType) { it.IncentiveSlot[0].TimeInterval.StartTime = nil },
-		"no last end":     func(it *model.IncentiveTableType) { it.IncentiveSlot[1].TimeInterval.EndTime = nil },
+		"no timeSlotId":   func(it *model.IncentiveTableType) { it.IncentiveSlot[0].TimeInterval.TimeSlotId = nil },
+		"same timeSlotId": func(it *model.IncentiveTableType) {
+			it.IncentiveSlot[1].TimeInterval.TimeSlotId = util.Ptr(model.TimeSlotIdType(1))
+		},
+		"no start":    func(it *model.IncentiveTableType) { it.IncentiveSlot[0].TimeInterval.StartTime = nil },
+		"no last end": func(it *model.IncentiveTableType) { it.IncentiveSlot[1].TimeInterval.EndTime = nil },
 		"local time": func(it *model.IncentiveTableType) {
 			it.IncentiveSlot[0].TimeInterval.StartTime.DateTime = util.Ptr(model.DateTimeType("2024-01-01T00:00:00+01:00"))
 		},
@@ -105,4 +109,22 @@ func TestValidateTiers(t *testing.T) {
 
 	assert.NotNil(t, validateTiers([]model.IncentiveTableTierType{slotTier(1, -1e10, -100, -1)}, tiers, true))
 	assert.NotNil(t, validateTiers([]model.IncentiveTableTierType{slotTier(1, -1e10, 100, -1)}, tiers, true))
+}
+
+func TestCurrentSlots(t *testing.T) {
+	now := time.Now().UTC().Truncate(time.Second)
+	slots := table(1, now, false).IncentiveSlot
+
+	past := slots[0]
+	past.TimeInterval = &model.TimeTableDataType{
+		TimeSlotId: util.Ptr(model.TimeSlotIdType(0)),
+		StartTime:  &model.AbsoluteOrRecurringTimeType{DateTime: model.NewDateTimeTypeFromTime(now.Add(-2 * time.Hour))},
+	}
+
+	// sorted by start time, the slot which ended an hour ago is dropped
+	assert.Equal(t, slots, currentSlots([]model.IncentiveTableIncentiveSlotType{slots[1], past, slots[0]}, now))
+
+	// slots without start time are kept for the validation
+	invalid := []model.IncentiveTableIncentiveSlotType{{}, slots[0]}
+	assert.Len(t, currentSlots(invalid, now), 2)
 }

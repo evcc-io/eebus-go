@@ -65,10 +65,16 @@ func validateTable(table model.IncentiveTableType, tiers []model.IncentiveTableD
 	}
 
 	starts := make([]time.Time, len(slots))
+	var ids []model.TimeSlotIdType
 	for i, slot := range slots {
 		if slot.TimeInterval == nil {
 			return errors.New("missing timeInterval")
 		}
+		id := slot.TimeInterval.TimeSlotId
+		if id == nil || slices.Contains(ids, *id) {
+			return errors.New("missing or duplicate timeSlotId")
+		}
+		ids = append(ids, *id)
 		var err error
 		if starts[i], err = dateTime(slot.TimeInterval.StartTime); err != nil {
 			return err

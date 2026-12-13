@@ -137,11 +137,11 @@ func (s *CemTOUTSuite) announce(energyBrokerScenarios, transmissionBrokerScenari
 		scenarios []model.UseCaseScenarioSupportType
 	}{
 		{s.energyBroker, model.UseCaseActorTypeEnergyBroker, energyBrokerScenarios},
-		{s.transmissionBroker, actorTypeTransmissionBroker, transmissionBrokerScenarios},
+		{s.transmissionBroker, model.UseCaseActorTypeTransmissionBroker, transmissionBrokerScenarios},
 	} {
 		if len(uc.scenarios) > 0 {
 			address := uc.entity.FeatureOfTypeAndRole(model.FeatureTypeTypeIncentiveTable, model.RoleTypeClient).Address()
-			data.AddUseCaseSupport(*address, uc.actor, useCaseName, "1.0.0", "release", true, uc.scenarios)
+			data.AddUseCaseSupport(*address, uc.actor, model.UseCaseNameTypeTimeOfUseTariff, "1.0.0", "release", true, uc.scenarios)
 		}
 	}
 
@@ -233,8 +233,8 @@ func table(id model.TariffIdType, now time.Time, production bool) model.Incentiv
 	return model.IncentiveTableType{
 		Tariff: &model.TariffDataType{TariffId: util.Ptr(id)},
 		IncentiveSlot: []model.IncentiveTableIncentiveSlotType{
-			{TimeInterval: &model.TimeTableDataType{StartTime: at(-time.Hour)}, Tier: tiers},
-			{TimeInterval: &model.TimeTableDataType{StartTime: at(12 * time.Hour), EndTime: at(25 * time.Hour)}, Tier: tiers},
+			{TimeInterval: &model.TimeTableDataType{TimeSlotId: util.Ptr(model.TimeSlotIdType(1)), StartTime: at(-time.Hour)}, Tier: tiers},
+			{TimeInterval: &model.TimeTableDataType{TimeSlotId: util.Ptr(model.TimeSlotIdType(2)), StartTime: at(12 * time.Hour), EndTime: at(25 * time.Hour)}, Tier: tiers},
 		},
 	}
 }

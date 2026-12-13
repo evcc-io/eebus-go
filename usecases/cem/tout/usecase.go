@@ -4,6 +4,7 @@ import (
 	"errors"
 	"reflect"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/evcc-io/eebus-go/api"
@@ -42,6 +43,9 @@ var allTariffs = []tariff{
 type TOUT struct {
 	*usecase.UseCaseBase
 
+	// serializes the read, merge and write of the function data
+	mux sync.Mutex
+
 	tariffs []tariff
 }
 
@@ -52,7 +56,7 @@ var _ ucapi.CemTOUTInterface = (*TOUT)(nil)
 func NewTOUT(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCallback, production bool) *TOUT {
 	validActorTypes := []model.UseCaseActorType{
 		model.UseCaseActorTypeEnergyBroker,
-		actorTypeTransmissionBroker,
+		model.UseCaseActorTypeTransmissionBroker,
 	}
 	useCaseScenarios := []api.UseCaseScenario{
 		{Scenario: model.UseCaseScenarioSupportType(1), Mandatory: true},
@@ -63,7 +67,7 @@ func NewTOUT(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventC
 	usecase := usecase.NewUseCaseBase(
 		localEntity,
 		model.UseCaseActorTypeCEM,
-		useCaseName,
+		model.UseCaseNameTypeTimeOfUseTariff,
 		"1.0.0",
 		"release",
 		useCaseScenarios,
@@ -182,6 +186,9 @@ func (e *TOUT) writeCB(msg *spineapi.Message) {
 		return
 	}
 
+	e.mux.Lock()
+	defer e.mux.Unlock()
+
 	result := model.ErrorType{ErrorNumber: model.ErrorNumberType(0)}
 	if err := e.mergeWrite(msg, time.Now()); err != nil {
 		logging.Log().Debugf("TOUT writeCB: %s", err.Error())
@@ -193,13 +200,10 @@ func (e *TOUT) writeCB(msg *spineapi.Message) {
 	f.ApproveOrDenyWrite(msg, result)
 }
 
-// validate the write and replace its data with the merged function data: a full write only replaces
-// the writer's own tariffs, like the delete-add pattern of spec 3.4.1.4.1.2
+// validate the write and replace it with a full write of the merged function data: a broker only
+// changes its own tariffs and the CEM owns the tariff descriptions. A full write only replaces the
+// tariffs it names, like the delete-add pattern of spec 3.4.1.4.1.2
 func (e *TOUT) mergeWrite(msg *spineapi.Message, now time.Time) error {
-	if msg.FilterPartial != nil || msg.FilterDelete != nil {
-		return errors.New("partial write not supported")
-	}
-
 	it, err := server.NewIncentiveTable(e.LocalEntity)
 	if err != nil {
 		return err
@@ -210,65 +214,163 @@ func (e *TOUT) mergeWrite(msg *spineapi.Message, now time.Time) error {
 		return err
 	}
 
-	writable := func(id *model.TariffIdType) (tariff, int, error) {
-		t, ok := e.tariffForId(id)
-		if !ok {
-			return t, 0, errors.New("unknown tariff")
+	partial := msg.FilterPartial != nil || msg.FilterDelete != nil
+
+	var written []model.TariffIdType
+	writes := func(id *model.TariffIdType) error {
+		if _, ok := e.tariffForId(id); !ok {
+			return errors.New("unknown tariff")
+		}
+		written = append(written, *id)
+		return nil
+	}
+
+	// a tariff is changed if the write names it or the merged data differs, only its broker may do that
+	changed := func(t tariff, differs bool) (bool, error) {
+		if !differs && !slices.Contains(written, t.id) {
+			return false, nil
 		}
 		if !e.isResponsible(msg.EntityRemote, t.scenario) {
-			return t, 0, errors.New("not the responsible broker for this tariff")
+			return false, errors.New("not the responsible broker for this tariff")
 		}
-		index := indexOf(descriptions, t.id)
-		if index < 0 {
-			return t, 0, api.ErrDataNotAvailable
-		}
-		return t, index, nil
+		return true, nil
 	}
 
 	switch {
 	case msg.Cmd.IncentiveTableDescriptionData != nil:
-		for _, item := range msg.Cmd.IncentiveTableDescriptionData.IncentiveTableDescription {
+		data := msg.Cmd.IncentiveTableDescriptionData
+		merged := data.IncentiveTableDescription
+		for _, item := range merged {
 			if item.TariffDescription == nil {
 				return errors.New("missing tariffDescription")
 			}
-			_, index, err := writable(item.TariffDescription.TariffId)
-			if err != nil {
+			if err := writes(item.TariffDescription.TariffId); err != nil {
 				return err
 			}
-			if err := validateDescription(item.Tier); err != nil {
-				return err
-			}
-			descriptions[index].Tier = item.Tier
-			setUpdateRequired(&descriptions[index], false)
 		}
-		msg.Cmd.IncentiveTableDescriptionData.IncentiveTableDescription = descriptions
+		if partial {
+			current := model.IncentiveTableDescriptionDataType{IncentiveTableDescription: descriptions}
+			result, ok := current.UpdateList(true, false, data, msg.FilterPartial, msg.FilterDelete, nil)
+			if !ok {
+				return errors.New("unsupported partial write")
+			}
+			merged = result.([]model.IncentiveTableDescriptionType)
+		}
+
+		for i, d := range descriptions {
+			t, _ := e.tariffForId(d.TariffDescription.TariffId)
+			index := indexOf(merged, t.id)
+			if index < 0 && !partial {
+				continue
+			}
+
+			// a delete only removes the tiers
+			var tiers []model.IncentiveTableDescriptionTierType
+			if index >= 0 {
+				tiers = merged[index].Tier
+			}
+
+			if ok, err := changed(t, !reflect.DeepEqual(tiers, d.Tier)); err != nil {
+				return err
+			} else if !ok {
+				continue
+			}
+			if index >= 0 {
+				if err := validateDescription(tiers); err != nil {
+					return err
+				}
+			}
+			descriptions[i].Tier = tiers
+			setUpdateRequired(&descriptions[i], false)
+		}
+		data.IncentiveTableDescription = descriptions
 
 	case msg.Cmd.IncentiveTableData != nil:
-		tables, _ := it.GetData()
-		tables = slices.Clone(tables)
-		for _, item := range msg.Cmd.IncentiveTableData.IncentiveTable {
+		data := msg.Cmd.IncentiveTableData
+		merged := data.IncentiveTable
+		for _, item := range merged {
 			if item.Tariff == nil {
 				return errors.New("missing tariff")
 			}
-			t, index, err := writable(item.Tariff.TariffId)
+			if err := writes(item.Tariff.TariffId); err != nil {
+				return err
+			}
+		}
+		tables, _ := it.GetData()
+		if partial {
+			current := model.IncentiveTableDataType{IncentiveTable: tables}
+			result, ok := current.UpdateList(true, false, data, msg.FilterPartial, msg.FilterDelete, nil)
+			if !ok {
+				return errors.New("unsupported partial write")
+			}
+			merged = result.([]model.IncentiveTableType)
+		}
+
+		var result []model.IncentiveTableType
+		for i, d := range descriptions {
+			t, _ := e.tariffForId(d.TariffDescription.TariffId)
+			old, table := tableFor(tables, t.id), tableFor(merged, t.id)
+			if table == nil && !partial {
+				table = old
+			}
+
+			ok, err := changed(t, !reflect.DeepEqual(old, table))
 			if err != nil {
 				return err
 			}
-			if err := validateTable(item, descriptions[index].Tier, t.production, now); err != nil {
-				return err
+			if ok {
+				if table != nil {
+					current := *table
+					current.IncentiveSlot = currentSlots(table.IncentiveSlot, now)
+					if err := validateTable(current, d.Tier, t.production, now); err != nil {
+						return err
+					}
+					table = &current
+				}
+				setUpdateRequired(&descriptions[i], false)
 			}
-			tables = slices.DeleteFunc(tables, func(table model.IncentiveTableType) bool {
-				return table.Tariff != nil && table.Tariff.TariffId != nil && *table.Tariff.TariffId == t.id
-			})
-			tables = append(tables, item)
-			setUpdateRequired(&descriptions[index], false)
+			if table != nil {
+				result = append(result, *table)
+			}
 		}
-		msg.Cmd.IncentiveTableData.IncentiveTable = tables
+		data.IncentiveTable = result
 		it.SetDescriptions(descriptions)
 
 	default:
 		return errors.New("unsupported function")
 	}
 
+	msg.FilterPartial, msg.FilterDelete = nil, nil
+
 	return nil
+}
+
+func tableFor(tables []model.IncentiveTableType, id model.TariffIdType) *model.IncentiveTableType {
+	index := slices.IndexFunc(tables, func(table model.IncentiveTableType) bool {
+		return table.Tariff != nil && table.Tariff.TariffId != nil && *table.Tariff.TariffId == id
+	})
+	if index < 0 {
+		return nil
+	}
+	return &tables[index]
+}
+
+// sort the slots by start time and drop those which ended, spec 3.4.1.4.1.2 "past slots"
+func currentSlots(slots []model.IncentiveTableIncentiveSlotType, now time.Time) []model.IncentiveTableIncentiveSlotType {
+	start := func(slot model.IncentiveTableIncentiveSlotType) time.Time {
+		if slot.TimeInterval == nil {
+			return time.Time{}
+		}
+		t, _ := dateTime(slot.TimeInterval.StartTime)
+		return t
+	}
+
+	slots = slices.Clone(slots)
+	slices.SortStableFunc(slots, func(a, b model.IncentiveTableIncentiveSlotType) int { return start(a).Compare(start(b)) })
+	// slots without start time are left for the validation to reject
+	for len(slots) > 1 && !start(slots[0]).IsZero() && !start(slots[1]).After(now) {
+		slots = slots[1:]
+	}
+
+	return slots
 }

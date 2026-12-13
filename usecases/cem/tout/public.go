@@ -61,6 +61,9 @@ func (e *TOUT) RequestIncentiveTableUpdate(scope model.ScopeTypeType) error {
 		return err
 	}
 
+	e.mux.Lock()
+	defer e.mux.Unlock()
+
 	descriptions, err := it.GetDescriptionsForFilter(model.TariffDescriptionDataType{})
 	if err != nil {
 		return err

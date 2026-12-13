@@ -37,6 +37,9 @@ func (s *CemTOUTSuite) Test_AddFeatures() {
 	assert.True(s.T(), ops[model.FunctionTypeIncentiveTableDescriptionData].Write())
 	assert.False(s.T(), ops[model.FunctionTypeIncentiveTableConstraintsData].Write())
 	assert.True(s.T(), ops[model.FunctionTypeIncentiveTableData].Write())
+	// Table 18: partial write is mandatory
+	assert.True(s.T(), ops[model.FunctionTypeIncentiveTableDescriptionData].WritePartial())
+	assert.True(s.T(), ops[model.FunctionTypeIncentiveTableData].WritePartial())
 }
 
 func (s *CemTOUTSuite) Test_ConsumptionOnly() {
@@ -124,8 +127,45 @@ func (s *CemTOUTSuite) Test_Write() {
 	_, err = s.sut.IncentiveTable(model.ScopeTypeTypeIncentiveTableEnConsWithPoETF)
 	assert.Nil(s.T(), err)
 
+	slots := func() int {
+		table, _ := s.sut.IncentiveTable(model.ScopeTypeTypeIncentiveTableEnConsWithPoETF)
+		return len(table.IncentiveSlot)
+	}
+	assert.Equal(s.T(), 2, slots())
+
+	// a partial write appends a slot, spec 3.4.1.4.1.2
+	appended := table(1, now, false)
+	appended.IncentiveSlot = appended.IncentiveSlot[1:]
+	appended.IncentiveSlot[0].TimeInterval = &model.TimeTableDataType{
+		TimeSlotId: util.Ptr(model.TimeSlotIdType(3)),
+		StartTime:  &model.AbsoluteOrRecurringTimeType{DateTime: model.NewDateTimeTypeFromTime(now.Add(25 * time.Hour))},
+		EndTime:    &model.AbsoluteOrRecurringTimeType{DateTime: model.NewDateTimeTypeFromTime(now.Add(49 * time.Hour))},
+	}
+	msg := s.writeMsg(s.energyBroker, 5, model.CmdType{
+		IncentiveTableData: &model.IncentiveTableDataType{IncentiveTable: []model.IncentiveTableType{appended}},
+	})
+	msg.FilterPartial = model.NewFilterTypePartial()
+	s.localFeature.HandleMessage(msg)
+	assert.Eventually(s.T(), func() bool { return slots() == 3 }, time.Second, 10*time.Millisecond)
+
+	// the delete-add pattern replaces the table of the tariff
+	msg = s.writeMsg(s.energyBroker, 6, model.CmdType{
+		IncentiveTableData: &model.IncentiveTableDataType{IncentiveTable: []model.IncentiveTableType{table(1, now, false)}},
+	})
+	msg.FilterPartial = model.NewFilterTypePartial()
+	msg.FilterDelete = &model.FilterType{
+		CmdControl: &model.CmdControlType{Delete: &model.ElementTagType{}},
+		IncentiveTableDataSelectors: &model.IncentiveTableDataSelectorsType{
+			Tariff: &model.TariffListDataSelectorsType{TariffId: util.Ptr(model.TariffIdType(1))},
+		},
+	}
+	s.localFeature.HandleMessage(msg)
+	assert.Eventually(s.T(), func() bool { return slots() == 2 }, time.Second, 10*time.Millisecond)
+	_, err = s.sut.IncentiveTable(model.ScopeTypeTypeIncentiveTableEnConsWithTF)
+	assert.Nil(s.T(), err)
+
 	// the Transmission Broker must not write the tariffs of the Energy Broker
-	s.localFeature.HandleMessage(s.writeMsg(s.transmissionBroker, 5, model.CmdType{
+	s.sut.writeCB(s.writeMsg(s.transmissionBroker, 7, model.CmdType{
 		IncentiveTableDescriptionData: &model.IncentiveTableDescriptionDataType{
 			IncentiveTableDescription: []model.IncentiveTableDescriptionType{{
 				TariffDescription: &model.TariffDescriptionDataType{TariffId: util.Ptr(model.TariffIdType(1))},
@@ -133,7 +173,6 @@ func (s *CemTOUTSuite) Test_Write() {
 			}},
 		},
 	}))
-	time.Sleep(50 * time.Millisecond)
 	desc, err = s.sut.IncentiveTableDescription(model.ScopeTypeTypeIncentiveTableEnConsWithPoETF)
 	assert.Nil(s.T(), err)
 	assert.Len(s.T(), desc.Tier, 2)
@@ -175,9 +214,28 @@ func (s *CemTOUTSuite) Test_mergeWrite() {
 		assert.NotNil(s.T(), s.sut.mergeWrite(s.writeMsg(tc.entity, 1, tc.cmd), now), tc.name)
 	}
 
-	msg := s.writeMsg(s.energyBroker, 1, descriptions(description(1)))
-	msg.FilterPartial = &model.FilterType{CmdControl: &model.CmdControlType{Partial: &model.ElementTagType{}}}
+	// a partial write may only change the own tariffs
+	msg := s.writeMsg(s.transmissionBroker, 1, descriptions(description(1)))
+	msg.FilterPartial = model.NewFilterTypePartial()
 	assert.NotNil(s.T(), s.sut.mergeWrite(msg, now))
+
+	// deleting single elements is not supported
+	msg = s.writeMsg(s.energyBroker, 1, descriptions())
+	msg.FilterDelete = &model.FilterType{IncentiveTableDescriptionDataElements: &model.IncentiveTableDescriptionDataElementsType{}}
+	assert.NotNil(s.T(), s.sut.mergeWrite(msg, now))
+
+	// a partial write adds a tier and keeps the tariff description of the CEM
+	msg = s.writeMsg(s.energyBroker, 1, descriptions(model.IncentiveTableDescriptionType{
+		TariffDescription: &model.TariffDescriptionDataType{TariffId: util.Ptr(model.TariffIdType(1)), TariffWriteable: util.Ptr(false)},
+		Tier:              []model.IncentiveTableDescriptionTierType{descriptionTier(3)},
+	}))
+	msg.FilterPartial = model.NewFilterTypePartial()
+	assert.Nil(s.T(), s.sut.mergeWrite(msg, now))
+	assert.Nil(s.T(), msg.FilterPartial)
+	partial := msg.Cmd.IncentiveTableDescriptionData.IncentiveTableDescription
+	assert.Len(s.T(), partial, 6)
+	assert.Len(s.T(), partial[0].Tier, 1)
+	assert.True(s.T(), *partial[0].TariffDescription.TariffWriteable)
 
 	// the merged write contains all tariffs with the server owned fields
 	msg = s.writeMsg(s.energyBroker, 1, descriptions(description(2)))
