@@ -3,7 +3,6 @@ package vabd
 import (
 	"github.com/evcc-io/eebus-go/features/client"
 	"github.com/evcc-io/eebus-go/usecases/cem/internal/inverter"
-	"github.com/evcc-io/eebus-go/usecases/internal"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
 	"github.com/evcc-io/spine-go/util"
@@ -14,11 +13,6 @@ func (e *VABD) HandleEvent(payload spineapi.EventPayload) {
 	// only about events from an SGMW entity or device changes for this remote device
 
 	if !e.IsCompatibleEntityType(payload.Entity) {
-		return
-	}
-
-	if internal.IsEntityAdded(payload) {
-		inverter.Connected(e.LocalEntity, payload.Entity)
 		return
 	}
 

@@ -92,6 +92,8 @@ func New(
 		uc.contractualNominalMax = model.ElectricalConnectionCharacteristicTypeTypeContractualProductionNominalMax
 	}
 
+	uc.SetConnectedHandler(uc.connected)
+
 	_ = localEntity.Device().Events().Subscribe(uc)
 
 	return uc

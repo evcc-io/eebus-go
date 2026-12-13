@@ -79,6 +79,11 @@ func New(
 		limitEvent:         limitEvent,
 	}
 
+	// OSCEV requires OPEV to be used, so only OPEV does the EV setup
+	if setup {
+		uc.SetConnectedHandler(uc.evConnected)
+	}
+
 	_ = localEntity.Device().Events().Subscribe(uc)
 
 	return uc

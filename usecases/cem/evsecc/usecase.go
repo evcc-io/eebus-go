@@ -59,6 +59,8 @@ func NewEVSECC(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEven
 		UseCaseBase: usecase,
 	}
 
+	uc.SetConnectedHandler(uc.evseConnected)
+
 	_ = localEntity.Device().Events().Subscribe(uc)
 
 	return uc

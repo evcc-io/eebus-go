@@ -28,6 +28,8 @@ type UseCaseBase struct {
 	validEntityTypes    []model.EntityTypeType   // valid remote entity types for this use case
 	allEntityTypesValid bool
 
+	connected func(entity spineapi.EntityRemoteInterface) // see SetConnectedHandler
+
 	mux sync.Mutex
 }
 
@@ -76,6 +78,18 @@ func NewUseCaseBase(
 	_ = localEntity.Device().Events().Subscribe(ucb)
 
 	return ucb
+}
+
+// Set the function doing the connection setup (subscriptions, bindings, initial reads) for a remote entity
+//
+// It is called when the use case becomes available at a compatible remote entity: the remote device
+// announced the use case for a valid actor and the entity provides the server features of at least
+// one scenario. It is not called again while the entity keeps at least one available scenario.
+func (u *UseCaseBase) SetConnectedHandler(handler func(entity spineapi.EntityRemoteInterface)) {
+	u.mux.Lock()
+	defer u.mux.Unlock()
+
+	u.connected = handler
 }
 
 func (u *UseCaseBase) AddUseCase() {
@@ -197,6 +211,7 @@ func (u *UseCaseBase) updateRemoteEntityScenarios(
 	scenarios []model.UseCaseScenarioSupportType,
 ) {
 	updateEvent := false
+	var connected func(entity spineapi.EntityRemoteInterface)
 
 	scenarioValues := []uint{}
 	for _, scenario := range scenarios {
@@ -215,12 +230,22 @@ func (u *UseCaseBase) updateRemoteEntityScenarios(
 		u.availableEntityScenarios = append(u.availableEntityScenarios, newItem)
 
 		updateEvent = true
+		if len(scenarioValues) > 0 {
+			connected = u.connected
+		}
 	} else if i >= 0 && slices.Compare(u.availableEntityScenarios[i].Scenarios, scenarioValues) != 0 {
+		if len(u.availableEntityScenarios[i].Scenarios) == 0 {
+			connected = u.connected
+		}
 		u.availableEntityScenarios[i].Scenarios = scenarioValues
 
 		updateEvent = true
 	}
 	u.mux.Unlock()
+
+	if connected != nil {
+		connected(entity)
+	}
 
 	if updateEvent && u.EventCB != nil {
 		u.EventCB(entity.Device().Ski(), entity.Device(), entity, u.useCaseUpdateEvent)

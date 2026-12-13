@@ -77,6 +77,8 @@ func NewCEVC(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventC
 		UseCaseBase: usecase,
 	}
 
+	uc.SetConnectedHandler(uc.evConnected)
+
 	_ = localEntity.Device().Events().Subscribe(uc)
 
 	return uc

@@ -3,7 +3,6 @@ package vapd
 import (
 	"github.com/evcc-io/eebus-go/features/client"
 	"github.com/evcc-io/eebus-go/usecases/cem/internal/inverter"
-	"github.com/evcc-io/eebus-go/usecases/internal"
 	"github.com/evcc-io/ship-go/logging"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
@@ -15,11 +14,6 @@ func (e *VAPD) HandleEvent(payload spineapi.EventPayload) {
 	// only about events from an SGMW entity or device changes for this remote device
 
 	if !e.IsCompatibleEntityType(payload.Entity) {
-		return
-	}
-
-	if internal.IsEntityAdded(payload) {
-		e.inverterConnected(payload.Entity)
 		return
 	}
 

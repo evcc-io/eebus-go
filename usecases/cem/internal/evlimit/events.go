@@ -2,7 +2,6 @@ package evlimit
 
 import (
 	"github.com/evcc-io/eebus-go/features/client"
-	"github.com/evcc-io/eebus-go/usecases/internal"
 	"github.com/evcc-io/ship-go/logging"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
@@ -14,12 +13,6 @@ func (e *EVLimit) HandleEvent(payload spineapi.EventPayload) {
 	// only about events from an EV entity or device changes for this remote device
 
 	if !e.IsCompatibleEntityType(payload.Entity) {
-		return
-	}
-
-	// OSCEV requires OPEV to be used, so only OPEV does the EV setup
-	if e.setup && internal.IsEntityAdded(payload) {
-		e.evConnected(payload.Entity)
 		return
 	}
 

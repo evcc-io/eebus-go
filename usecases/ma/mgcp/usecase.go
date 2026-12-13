@@ -101,6 +101,8 @@ func NewMGCP(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventC
 		UseCaseBase: usecase,
 	}
 
+	uc.SetConnectedHandler(uc.gridConnected)
+
 	_ = localEntity.Device().Events().Subscribe(uc)
 
 	return uc

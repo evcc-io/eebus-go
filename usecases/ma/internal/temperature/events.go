@@ -2,7 +2,6 @@ package temperature
 
 import (
 	"github.com/evcc-io/eebus-go/features/client"
-	internal "github.com/evcc-io/eebus-go/usecases/internal"
 	"github.com/evcc-io/ship-go/logging"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
@@ -12,11 +11,6 @@ import (
 // handle SPINE events
 func (e *Monitoring) HandleEvent(payload spineapi.EventPayload) {
 	if !e.IsCompatibleEntityType(payload.Entity) {
-		return
-	}
-
-	if internal.IsEntityAdded(payload) {
-		e.deviceConnected(payload.Entity)
 		return
 	}
 

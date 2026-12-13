@@ -3,6 +3,7 @@ package usecase
 import (
 	"slices"
 
+	"github.com/evcc-io/eebus-go/api"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
 	"github.com/evcc-io/spine-go/util"
@@ -261,4 +262,122 @@ func (s *UseCaseSuite) Test_useCaseDataUpdate_KeepsServerFeatures() {
 
 	assert.Equal(s.T(), serverFeatures, s.uc.useCaseScenarios[0].ServerFeatures)
 	assert.True(s.T(), s.uc.IsScenarioAvailableAtEntity(s.monitoredEntity, 1))
+}
+
+// set the use case data of the remote device and process it
+func (s *UseCaseSuite) announce(uc *UseCaseBase, entityAddress []model.AddressEntityType, actor model.UseCaseActorType, scenarios []model.UseCaseScenarioSupportType) {
+	nodeFeature := s.remoteDevice.FeatureByAddress(&model.FeatureAddressType{
+		Device:  s.remoteDevice.Address(),
+		Entity:  []model.AddressEntityType{0},
+		Feature: util.Ptr(model.AddressFeatureType(0)),
+	})
+	data := &model.NodeManagementUseCaseDataType{}
+	data.AddUseCaseSupport(
+		model.FeatureAddressType{Device: s.remoteDevice.Address(), Entity: entityAddress},
+		actor,
+		useCaseName,
+		"1.0.0",
+		"release",
+		true,
+		scenarios)
+	_, _ = nodeFeature.UpdateData(true, model.FunctionTypeNodeManagementUseCaseData, data, nil, nil)
+
+	uc.HandleEvent(spineapi.EventPayload{
+		Device:     s.remoteDevice,
+		EventType:  spineapi.EventTypeDataChange,
+		ChangeType: spineapi.ElementChangeUpdate,
+		Data:       data,
+	})
+}
+
+func (s *UseCaseSuite) Test_ConnectedHandler() {
+	var connected []spineapi.EntityRemoteInterface
+	s.uc.SetConnectedHandler(func(entity spineapi.EntityRemoteInterface) {
+		connected = append(connected, entity)
+	})
+	evAddress := []model.AddressEntityType{1, 1}
+
+	// the entity is compatible, but the use case is not announced
+	s.uc.HandleEvent(spineapi.EventPayload{
+		Device:     s.remoteDevice,
+		Entity:     s.monitoredEntity,
+		EventType:  spineapi.EventTypeEntityChange,
+		ChangeType: spineapi.ElementChangeAdd,
+		Data:       &model.NodeManagementDetailedDiscoveryDataType{},
+	})
+	assert.Empty(s.T(), connected)
+
+	// announced for an actor this use case does not work with
+	s.announce(s.uc, evAddress, model.UseCaseActorTypeCEM, []model.UseCaseScenarioSupportType{1, 2, 3})
+	assert.Empty(s.T(), connected)
+
+	// announced without any scenario
+	s.announce(s.uc, evAddress, model.UseCaseActorTypeEV, []model.UseCaseScenarioSupportType{})
+	assert.Empty(s.T(), connected)
+
+	s.announce(s.uc, evAddress, model.UseCaseActorTypeEV, []model.UseCaseScenarioSupportType{2})
+	assert.Equal(s.T(), []spineapi.EntityRemoteInterface{s.monitoredEntity}, connected)
+
+	// further scenarios and repeated announcements do not connect again
+	s.announce(s.uc, evAddress, model.UseCaseActorTypeEV, []model.UseCaseScenarioSupportType{1, 2, 3})
+	s.announce(s.uc, evAddress, model.UseCaseActorTypeEV, []model.UseCaseScenarioSupportType{1, 2, 3})
+	assert.Len(s.T(), connected, 1)
+
+	// a removed entity is connected again when it comes back
+	s.uc.HandleEvent(spineapi.EventPayload{
+		Device:     s.remoteDevice,
+		Entity:     s.monitoredEntity,
+		EventType:  spineapi.EventTypeEntityChange,
+		ChangeType: spineapi.ElementChangeRemove,
+	})
+	s.announce(s.uc, evAddress, model.UseCaseActorTypeEV, []model.UseCaseScenarioSupportType{1, 2, 3})
+	assert.Len(s.T(), connected, 2)
+}
+
+// the use case may be announced with the address of the parent of the compatible entity or of the device
+func (s *UseCaseSuite) Test_useCaseDataUpdate_ParentEntity() {
+	for _, address := range [][]model.AddressEntityType{{1}, {0}} {
+		s.announcedAt(address)
+	}
+}
+
+func (s *UseCaseSuite) announcedAt(address []model.AddressEntityType) {
+	uc := NewUseCaseBase(
+		s.localEntity,
+		useCaseActor,
+		useCaseName,
+		"1.0.0",
+		"release",
+		[]api.UseCaseScenario{{Scenario: 1, ServerFeatures: []model.FeatureTypeType{model.FeatureTypeTypeLoadControl}}},
+		nil,
+		useCaseUpdateEvent,
+		[]model.UseCaseActorType{model.UseCaseActorTypeControllableSystem},
+		[]model.EntityTypeType{model.EntityTypeTypeEV},
+		false,
+	)
+	connected := 0
+	uc.SetConnectedHandler(func(entity spineapi.EntityRemoteInterface) {
+		assert.Equal(s.T(), s.monitoredEntity, entity)
+		connected++
+	})
+
+	s.announce(uc, address, model.UseCaseActorTypeControllableSystem, []model.UseCaseScenarioSupportType{1})
+
+	assert.True(s.T(), uc.IsScenarioAvailableAtEntity(s.monitoredEntity, 1))
+	assert.Nil(s.T(), uc.AvailableScenariosForEntity(s.evseEntity))
+	assert.Equal(s.T(), 1, connected)
+}
+
+// without announced scenarios, the server features of the entity decide
+func (s *UseCaseSuite) Test_useCaseDataUpdate_NoScenarioSupport() {
+	connected := 0
+	s.uc.SetConnectedHandler(func(entity spineapi.EntityRemoteInterface) {
+		connected++
+	})
+	s.uc.useCaseScenarios[1].ServerFeatures = []model.FeatureTypeType{model.FeatureTypeTypeSmartEnergyManagementPs}
+
+	s.announce(s.uc, []model.AddressEntityType{1, 1}, model.UseCaseActorTypeEV, nil)
+
+	assert.Equal(s.T(), []uint{1, 3}, s.uc.AvailableScenariosForEntity(s.monitoredEntity))
+	assert.Equal(s.T(), 1, connected)
 }

@@ -16,10 +16,7 @@ func (e *EVSECC) HandleEvent(payload spineapi.EventPayload) {
 		return
 	}
 
-	if internal.IsEntityAdded(payload) {
-		e.evseConnected(payload)
-		return
-	} else if internal.IsEntityRemoved(payload) {
+	if internal.IsEntityRemoved(payload) {
 		e.evseDisconnected(payload)
 		return
 	}
@@ -39,8 +36,8 @@ func (e *EVSECC) HandleEvent(payload spineapi.EventPayload) {
 }
 
 // an EVSE was connected
-func (e *EVSECC) evseConnected(payload spineapi.EventPayload) {
-	if evseDeviceClassification, err := client.NewDeviceClassification(e.LocalEntity, payload.Entity); err == nil {
+func (e *EVSECC) evseConnected(entity spineapi.EntityRemoteInterface) {
+	if evseDeviceClassification, err := client.NewDeviceClassification(e.LocalEntity, entity); err == nil {
 		if !evseDeviceClassification.HasSubscription() {
 			if _, err := evseDeviceClassification.Subscribe(); err != nil {
 				logging.Log().Debug(err)
@@ -50,7 +47,7 @@ func (e *EVSECC) evseConnected(payload spineapi.EventPayload) {
 		_, _ = evseDeviceClassification.RequestManufacturerDetails()
 	}
 
-	if evseDeviceDiagnosis, err := client.NewDeviceDiagnosis(e.LocalEntity, payload.Entity); err == nil {
+	if evseDeviceDiagnosis, err := client.NewDeviceDiagnosis(e.LocalEntity, entity); err == nil {
 		if !evseDeviceDiagnosis.HasSubscription() {
 			if _, err := evseDeviceDiagnosis.Subscribe(); err != nil {
 				logging.Log().Debug(err)
@@ -61,7 +58,7 @@ func (e *EVSECC) evseConnected(payload spineapi.EventPayload) {
 	}
 
 	if e.EventCB != nil {
-		e.EventCB(payload.Ski, payload.Device, payload.Entity, EvseConnected)
+		e.EventCB(entity.Device().Ski(), entity.Device(), entity, EvseConnected)
 	}
 }
 
