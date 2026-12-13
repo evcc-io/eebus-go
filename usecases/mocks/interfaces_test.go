@@ -8,11 +8,13 @@ import (
 // Fails to compile when a mock drifts from its interface; regenerate with mockery.
 var (
 	_ api.CaCDSFInterface         = (*mocks.CaCDSFInterface)(nil)
+	_ api.CaCDTInterface          = (*mocks.CaCDTInterface)(nil)
 	_ api.CaCRCSFInterface        = (*mocks.CaCRCSFInterface)(nil)
 	_ api.CaCRCTInterface         = (*mocks.CaCRCTInterface)(nil)
 	_ api.CaCRHSFInterface        = (*mocks.CaCRHSFInterface)(nil)
 	_ api.CaCRHTInterface         = (*mocks.CaCRHTInterface)(nil)
 	_ api.CemCEVCInterface        = (*mocks.CemCEVCInterface)(nil)
+	_ api.CemCOBInterface         = (*mocks.CemCOBInterface)(nil)
 	_ api.CemEVCCInterface        = (*mocks.CemEVCCInterface)(nil)
 	_ api.CemEVCEMInterface       = (*mocks.CemEVCEMInterface)(nil)
 	_ api.CemEVSECCInterface      = (*mocks.CemEVSECCInterface)(nil)
@@ -20,6 +22,7 @@ var (
 	_ api.CemOHPCFInterface       = (*mocks.CemOHPCFInterface)(nil)
 	_ api.CemOPEVInterface        = (*mocks.CemOPEVInterface)(nil)
 	_ api.CemOSCEVInterface       = (*mocks.CemOSCEVInterface)(nil)
+	_ api.CemPODFInterface        = (*mocks.CemPODFInterface)(nil)
 	_ api.CemVABDInterface        = (*mocks.CemVABDInterface)(nil)
 	_ api.CemVAPDInterface        = (*mocks.CemVAPDInterface)(nil)
 	_ api.CsLPCInterface          = (*mocks.CsLPCInterface)(nil)
@@ -40,4 +43,5 @@ var (
 	_ api.UpdateConfigurationData = (*mocks.UpdateConfigurationData)(nil)
 	_ api.UpdateData              = (*mocks.UpdateData)(nil)
 	_ api.UpdateMeasurementData   = (*mocks.UpdateMeasurementData)(nil)
+	_ api.VaNIDInterface          = (*mocks.VaNIDInterface)(nil)
 )

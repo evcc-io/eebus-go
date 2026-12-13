@@ -2,9 +2,38 @@ package api
 
 import "github.com/evcc-io/spine-go/model"
 
+type BillClientInterface interface {
+	BillCommonInterface
+
+	// request FunctionTypeBillDescriptionListData from a remote entity
+	RequestBillDescriptions(
+		selector *model.BillDescriptionListDataSelectorsType,
+		elements *model.BillDescriptionDataElementsType,
+	) (*model.MsgCounterType, error)
+
+	// request FunctionTypeBillConstraintsListData from a remote entity
+	RequestBillConstraints(
+		selector *model.BillConstraintsListDataSelectorsType,
+		elements *model.BillConstraintsDataElementsType,
+	) (*model.MsgCounterType, error)
+
+	// request FunctionTypeBillListData from a remote entity
+	RequestBillData(
+		selector *model.BillListDataSelectorsType,
+		elements *model.BillDataElementsType,
+	) (*model.MsgCounterType, error)
+
+	// write bill data with a partial write
+	// returns an error if this failed
+	WriteBillData(data []model.BillDataType) (*model.MsgCounterType, error)
+}
+
 type DeviceClassificationClientInterface interface {
 	// request DeviceClassificationManufacturerData from a remote device entity
 	RequestManufacturerDetails() (*model.MsgCounterType, error)
+
+	// request DeviceClassificationUserData from a remote device entity
+	RequestUserData() (*model.MsgCounterType, error)
 }
 
 type DeviceConfigurationClientInterface interface {
@@ -204,9 +233,13 @@ type SetpointClientInterface interface {
 		elements *model.SetpointDataElementsType,
 	) (*model.MsgCounterType, error)
 
-	// write setpoint data
+	// write setpoint data, optionally deleting the given elements first
 	// returns an error if this failed
-	WriteSetpointListData(data []model.SetpointDataType) (*model.MsgCounterType, error)
+	WriteSetpointListData(
+		data []model.SetpointDataType,
+		deleteSelectors *model.SetpointListDataSelectorsType,
+		deleteElements *model.SetpointDataElementsType,
+	) (*model.MsgCounterType, error)
 }
 
 type SmartEnergyManagementPsClientInterface interface {
