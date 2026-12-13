@@ -50,15 +50,7 @@ func NewCEVC(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventC
 			ServerFeatures: []model.FeatureTypeType{model.FeatureTypeTypeTimeSeries},
 		},
 		{
-			Scenario:  model.UseCaseScenarioSupportType(5),
-			Mandatory: true,
-		},
-		{
 			Scenario:  model.UseCaseScenarioSupportType(6),
-			Mandatory: true,
-		},
-		{
-			Scenario:  model.UseCaseScenarioSupportType(7),
 			Mandatory: true,
 		},
 		{
@@ -69,7 +61,7 @@ func NewCEVC(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventC
 
 	usecase := usecase.NewUseCaseBase(
 		localEntity,
-		model.UseCaseActorTypeCEM,
+		model.UseCaseActorTypeEnergyBroker,
 		model.UseCaseNameTypeCoordinatedEVCharging,
 		"1.0.1",
 		"release",
