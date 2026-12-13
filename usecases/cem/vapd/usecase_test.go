@@ -28,3 +28,11 @@ func (s *CemVAPDSuite) Test_UseCaseVersion() {
 	assert.Len(s.T(), data.UseCaseInformation[0].UseCaseSupport, 1)
 	assert.Equal(s.T(), model.SpecificationVersionType("1.0.0"), *data.UseCaseInformation[0].UseCaseSupport[0].UseCaseVersion)
 }
+
+func (s *CemVAPDSuite) Test_UseCaseActor() {
+	nm := s.service.LocalDevice().NodeManagement()
+	data, ok := nm.DataCopy(model.FunctionTypeNodeManagementUseCaseData).(*model.NodeManagementUseCaseDataType)
+	assert.True(s.T(), ok)
+	assert.Len(s.T(), data.UseCaseInformation, 1)
+	assert.Equal(s.T(), model.UseCaseActorTypeVisualizationAppliance, *data.UseCaseInformation[0].Actor)
+}

@@ -61,7 +61,7 @@ func NewCEVC(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventC
 
 	usecase := usecase.NewUseCaseBase(
 		localEntity,
-		model.UseCaseActorTypeEnergyBroker,
+		model.UseCaseActorTypeCEM,
 		model.UseCaseNameTypeCoordinatedEVCharging,
 		"1.0.1",
 		"release",

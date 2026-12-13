@@ -19,3 +19,11 @@ func (s *CemCEVCSuite) Test_AddFeatures_GenericClient() {
 		}
 	}
 }
+
+func (s *CemCEVCSuite) Test_UseCaseActor() {
+	nm := s.service.LocalDevice().NodeManagement()
+	data, ok := nm.DataCopy(model.FunctionTypeNodeManagementUseCaseData).(*model.NodeManagementUseCaseDataType)
+	assert.True(s.T(), ok)
+	assert.Len(s.T(), data.UseCaseInformation, 1)
+	assert.Equal(s.T(), model.UseCaseActorTypeCEM, *data.UseCaseInformation[0].Actor)
+}

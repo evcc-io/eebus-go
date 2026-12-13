@@ -16,7 +16,7 @@ type VABD struct {
 var _ ucapi.CemVABDInterface = (*VABD)(nil)
 
 // Add support for the Visualization of Aggregated Battery Data (VABD) use case
-// as a CEM actor
+// as a Visualization Appliance actor
 //
 // Parameters:
 //   - localEntity: The local entity which should support the use case
@@ -63,7 +63,7 @@ func NewVABD(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventC
 
 	usecase := usecase.NewUseCaseBase(
 		localEntity,
-		model.UseCaseActorTypeCEM,
+		model.UseCaseActorTypeVisualizationAppliance,
 		model.UseCaseNameTypeVisualizationOfAggregatedBatteryData,
 		"1.0.0",
 		"RC1",

@@ -16,7 +16,7 @@ type VAPD struct {
 var _ ucapi.CemVAPDInterface = (*VAPD)(nil)
 
 // Add support for the Visualization of Aggregated Photovoltaic Data (VAPD) use case
-// as a CEM actor
+// as a Visualization Appliance actor
 //
 // Parameters:
 //   - localEntity: The local entity which should support the use case
@@ -54,7 +54,7 @@ func NewVAPD(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventC
 
 	usecase := usecase.NewUseCaseBase(
 		localEntity,
-		model.UseCaseActorTypeCEM,
+		model.UseCaseActorTypeVisualizationAppliance,
 		model.UseCaseNameTypeVisualizationOfAggregatedPhotovoltaicData,
 		"1.0.0",
 		"RC1",
