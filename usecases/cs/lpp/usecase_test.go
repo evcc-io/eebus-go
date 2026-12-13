@@ -53,3 +53,37 @@ func TestLPP(t *testing.T) {
 	assert.Nil(t, err)
 	assert.Equal(t, 10.0, nominalMax)
 }
+
+// scenario 4 is optional for a Controllable System
+func TestLPPWithoutNominalMax(t *testing.T) {
+	cert, _ := cert.CreateCertificate("test", "test", "DE", "test")
+	configuration, _ := api.NewConfiguration(
+		"test", "test", "test", "test",
+		[]shipapi.DeviceCategoryType{shipapi.DeviceCategoryTypeEnergyManagementSystem},
+		model.DeviceTypeTypeEnergyManagementSystem,
+		[]model.EntityTypeType{model.EntityTypeTypeCEM},
+		9999, cert, time.Second*4, nil, nil)
+
+	serviceHandler := mocks.NewServiceReaderInterface(t)
+	serviceHandler.EXPECT().ServicePairingDetailUpdate(mock.Anything, mock.Anything).Return().Maybe()
+
+	s := service.NewService(configuration, serviceHandler)
+	assert.Nil(t, s.Setup())
+
+	localEntity := s.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
+	sut := NewLPPWithoutNominalMax(localEntity, nil)
+	assert.Nil(t, sut.AddFeatures())
+	sut.AddUseCase()
+
+	data, ok := s.LocalDevice().NodeManagement().DataCopy(model.FunctionTypeNodeManagementUseCaseData).(*model.NodeManagementUseCaseDataType)
+	assert.True(t, ok)
+	assert.Equal(t,
+		[]model.UseCaseScenarioSupportType{1, 2, 3},
+		data.UseCaseInformation[0].UseCaseSupport[0].ScenarioSupport)
+
+	assert.Nil(t, localEntity.FeatureOfTypeAndRole(model.FeatureTypeTypeElectricalConnection, model.RoleTypeServer))
+
+	assert.NotNil(t, sut.SetProductionNominalMax(10))
+	_, err := sut.ProductionNominalMax()
+	assert.NotNil(t, err)
+}

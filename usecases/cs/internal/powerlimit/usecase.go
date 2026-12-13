@@ -26,6 +26,9 @@ type Config struct {
 	PowerNominalMax       model.ElectricalConnectionCharacteristicTypeType
 	ContractualNominalMax model.ElectricalConnectionCharacteristicTypeType
 
+	// do not support the optional scenario 4
+	NoNominalMax bool
+
 	UseCaseSupportUpdate               api.EventType
 	DataUpdateLimit                    api.EventType
 	LimitWriteApprovalRequired         api.EventType
@@ -73,10 +76,12 @@ func New(localEntity spineapi.EntityLocalInterface, eventCB api.EntityEventCallb
 			Mandatory:      true,
 			ServerFeatures: []model.FeatureTypeType{model.FeatureTypeTypeDeviceDiagnosis},
 		},
-		{
+	}
+	if !cfg.NoNominalMax {
+		useCaseScenarios = append(useCaseScenarios, api.UseCaseScenario{
 			Scenario:  model.UseCaseScenarioSupportType(4),
 			Mandatory: true,
-		},
+		})
 	}
 
 	usecase := usecase.NewUseCaseBase(
@@ -374,6 +379,10 @@ func (e *PowerLimit) AddFeatures() error {
 
 	f = e.LocalEntity.GetOrAddFeature(model.FeatureTypeTypeDeviceDiagnosis, model.RoleTypeServer)
 	f.AddFunctionType(model.FunctionTypeDeviceDiagnosisHeartbeatData, true, false)
+
+	if e.cfg.NoNominalMax {
+		return nil
+	}
 
 	f = e.LocalEntity.GetOrAddFeature(model.FeatureTypeTypeElectricalConnection, model.RoleTypeServer)
 	f.AddFunctionType(model.FunctionTypeElectricalConnectionCharacteristicListData, true, false)
