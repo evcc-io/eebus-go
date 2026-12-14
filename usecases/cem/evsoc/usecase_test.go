@@ -9,6 +9,19 @@ func (s *CemEVSOCSuite) Test_UpdateUseCaseAvailability() {
 	s.sut.UpdateUseCaseAvailability(true)
 }
 
+// EVSOC 1.0.0 RC1, 3.2.2.1: the actor is announced as "MonitoringAppliance", and its availability changes with it
+func (s *CemEVSOCSuite) Test_UseCaseActor() {
+	s.sut.UpdateUseCaseAvailability(false)
+
+	nm := s.service.LocalDevice().NodeManagement()
+	data, ok := nm.DataCopy(model.FunctionTypeNodeManagementUseCaseData).(*model.NodeManagementUseCaseDataType)
+	assert.True(s.T(), ok)
+	assert.Len(s.T(), data.UseCaseInformation, 1)
+	assert.Equal(s.T(), model.UseCaseActorTypeMonitoringAppliance, *data.UseCaseInformation[0].Actor)
+	assert.Len(s.T(), data.UseCaseInformation[0].UseCaseSupport, 1)
+	assert.False(s.T(), *data.UseCaseInformation[0].UseCaseSupport[0].UseCaseAvailable)
+}
+
 func (s *CemEVSOCSuite) Test_AddFeatures_GenericClient() {
 	localEntity := s.service.LocalDevice().EntityForType(model.EntityTypeTypeCEM)
 	assert.NotNil(s.T(), localEntity.FeatureOfTypeAndRole(model.FeatureTypeTypeGeneric, model.RoleTypeClient))
