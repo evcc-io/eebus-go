@@ -72,14 +72,26 @@ type CemOHPCFInterface interface {
 	//
 	// parameters:
 	//   - startIn: Delay from now until the power consumption starts (0 = start immediately)
+	//
+	// possible errors:
+	//   - ErrNotSupported if the process already started, i.e. its state is not inactive or scheduled
 	SchedulePowerConsumptionProcess(entity spineapi.EntityRemoteInterface, startIn time.Duration, resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType)) (*model.MsgCounterType, error)
 
 	// stop (abort) the process [OHPCF-022/1].
+	//
+	// possible errors:
+	//   - ErrNotSupported if the process is not stoppable or is inactive, completed or invalid
 	AbortPowerConsumptionProcess(entity spineapi.EntityRemoteInterface, resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType)) (*model.MsgCounterType, error)
 
 	// pause the process [OHPCF-022/2].
+	//
+	// possible errors:
+	//   - ErrNotSupported if the process is not running or not pausable
 	PausePowerConsumptionProcess(entity spineapi.EntityRemoteInterface, resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType)) (*model.MsgCounterType, error)
 
 	// resume the process [OHPCF-022/3].
+	//
+	// possible errors:
+	//   - ErrNotSupported if the process is not paused
 	ResumePowerConsumptionProcess(entity spineapi.EntityRemoteInterface, resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType)) (*model.MsgCounterType, error)
 }
