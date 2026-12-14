@@ -37,11 +37,7 @@ func (e *EVSOC) NominalCapacity(entity spineapi.EntityRemoteInterface) (float64,
 		return 0, err
 	}
 
-	filter := model.ElectricalConnectionCharacteristicDataType{
-		CharacteristicContext: util.Ptr(model.ElectricalConnectionCharacteristicContextTypeEntity),
-		CharacteristicType:    util.Ptr(model.ElectricalConnectionCharacteristicTypeTypeEnergyCapacityNominalMax),
-	}
-	result, err := evElectricalConnection.GetCharacteristicsForFilter(filter)
+	result, err := evElectricalConnection.GetCharacteristicsForFilter(nominalCapacityFilter)
 	if err != nil || len(result) == 0 || result[0].Value == nil {
 		return 0, api.ErrDataNotAvailable
 	}

@@ -10,6 +10,19 @@ import (
 	"github.com/evcc-io/spine-go/util"
 )
 
+// Scenarios 1, 3 and 4
+var measurementEvents = map[model.ScopeTypeType]api.EventType{
+	model.ScopeTypeTypeStateOfCharge: DataUpdateStateOfCharge,
+	model.ScopeTypeTypeStateOfHealth: DataUpdateStateOfHealth,
+	model.ScopeTypeTypeTravelRange:   DataUpdateTravelRange,
+}
+
+// Scenario 2
+var nominalCapacityFilter = model.ElectricalConnectionCharacteristicDataType{
+	CharacteristicContext: util.Ptr(model.ElectricalConnectionCharacteristicContextTypeEntity),
+	CharacteristicType:    util.Ptr(model.ElectricalConnectionCharacteristicTypeTypeEnergyCapacityNominalMax),
+}
+
 // handle SPINE events
 func (e *EVSOC) HandleEvent(payload spineapi.EventPayload) {
 	// only about events from an EV entity or device changes for this remote device
@@ -76,12 +89,7 @@ func (e *EVSOC) evMeasurementDataUpdate(payload spineapi.EventPayload) {
 		return
 	}
 
-	// Scenarios 1, 3 and 4
-	for scope, event := range map[model.ScopeTypeType]api.EventType{
-		model.ScopeTypeTypeStateOfCharge: DataUpdateStateOfCharge,
-		model.ScopeTypeTypeStateOfHealth: DataUpdateStateOfHealth,
-		model.ScopeTypeTypeTravelRange:   DataUpdateTravelRange,
-	} {
+	for scope, event := range measurementEvents {
 		filter := model.MeasurementDescriptionDataType{
 			ScopeType: util.Ptr(scope),
 		}
@@ -93,14 +101,12 @@ func (e *EVSOC) evMeasurementDataUpdate(payload spineapi.EventPayload) {
 
 // the electrical connection characteristics of an EV were updated
 func (e *EVSOC) evElectricalConnectionCharacteristicDataUpdate(payload spineapi.EventPayload) {
-	// Scenario 2
-	if evElectricalConnection, err := client.NewElectricalConnection(e.LocalEntity, payload.Entity); err == nil {
-		filter := model.ElectricalConnectionCharacteristicDataType{
-			CharacteristicContext: util.Ptr(model.ElectricalConnectionCharacteristicContextTypeEntity),
-			CharacteristicType:    util.Ptr(model.ElectricalConnectionCharacteristicTypeTypeEnergyCapacityNominalMax),
-		}
-		if evElectricalConnection.CheckEventPayloadDataForFilterDescriptionList(payload.Data, filter) && e.EventCB != nil {
-			e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateNominalCapacity)
-		}
+	evElectricalConnection, err := client.NewElectricalConnection(e.LocalEntity, payload.Entity)
+	if err != nil || e.EventCB == nil {
+		return
+	}
+
+	if evElectricalConnection.CheckEventPayloadDataForFilterDescriptionList(payload.Data, nominalCapacityFilter) {
+		e.EventCB(payload.Ski, payload.Device, payload.Entity, DataUpdateNominalCapacity)
 	}
 }
