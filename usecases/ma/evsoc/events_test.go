@@ -1,6 +1,7 @@
 package evsoc
 
 import (
+	"github.com/evcc-io/eebus-go/api"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
 	"github.com/evcc-io/spine-go/util"
@@ -30,6 +31,9 @@ func (s *MaEVSOCSuite) Test_Events() {
 	payload.EventType = spineapi.EventTypeDataChange
 	payload.ChangeType = spineapi.ElementChangeUpdate
 	payload.Data = util.Ptr(model.MeasurementListDataType{})
+	s.sut.HandleEvent(payload)
+
+	payload.Data = util.Ptr(model.ElectricalConnectionCharacteristicListDataType{})
 	s.sut.HandleEvent(payload)
 
 	payload.Data = util.Ptr(model.NodeManagementUseCaseDataType{})
@@ -101,5 +105,38 @@ func (s *MaEVSOCSuite) Test_evMeasurementDataUpdate() {
 	s.eventCalled = false
 
 	s.sut.evMeasurementDataUpdate(payload)
-	assert.True(s.T(), s.eventCalled)
+	assert.ElementsMatch(s.T(), []api.EventType{DataUpdateStateOfCharge, DataUpdateStateOfHealth, DataUpdateTravelRange}, s.events)
+}
+
+func (s *MaEVSOCSuite) Test_evElectricalConnectionCharacteristicDataUpdate() {
+	payload := spineapi.EventPayload{
+		Ski:    remoteSki,
+		Device: s.remoteDevice,
+		Entity: s.evEntity,
+	}
+	s.sut.evElectricalConnectionCharacteristicDataUpdate(payload)
+	assert.Empty(s.T(), s.events)
+
+	data := &model.ElectricalConnectionCharacteristicListDataType{
+		ElectricalConnectionCharacteristicData: []model.ElectricalConnectionCharacteristicDataType{
+			{
+				ElectricalConnectionId: util.Ptr(model.ElectricalConnectionIdType(0)),
+				ParameterId:            util.Ptr(model.ElectricalConnectionParameterIdType(0)),
+				CharacteristicId:       util.Ptr(model.ElectricalConnectionCharacteristicIdType(0)),
+				CharacteristicContext:  util.Ptr(model.ElectricalConnectionCharacteristicContextTypeEntity),
+				CharacteristicType:     util.Ptr(model.ElectricalConnectionCharacteristicTypeTypeEnergyCapacityNominalMax),
+				Value:                  model.NewScaledNumberType(77000),
+			},
+		},
+	}
+	payload.Data = data
+	s.sut.evElectricalConnectionCharacteristicDataUpdate(payload)
+	assert.Empty(s.T(), s.events)
+
+	rFeature := s.remoteDevice.FeatureByEntityTypeAndRole(s.evEntity, model.FeatureTypeTypeElectricalConnection, model.RoleTypeServer)
+	_, fErr := rFeature.UpdateData(true, model.FunctionTypeElectricalConnectionCharacteristicListData, data, nil, nil)
+	assert.Nil(s.T(), fErr)
+
+	s.sut.evElectricalConnectionCharacteristicDataUpdate(payload)
+	assert.Equal(s.T(), []api.EventType{DataUpdateNominalCapacity}, s.events)
 }
