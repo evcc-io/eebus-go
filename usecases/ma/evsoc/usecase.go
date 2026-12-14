@@ -13,10 +13,10 @@ type EVSOC struct {
 	*usecase.UseCaseBase
 }
 
-var _ ucapi.CemEVSOCInterface = (*EVSOC)(nil)
+var _ ucapi.MaEVSOCInterface = (*EVSOC)(nil)
 
 // Add support for the EV State of Charge (EVSOC) use case
-// as a CEM actor
+// as a Monitoring Appliance actor
 //
 // Parameters:
 //   - localEntity: The local entity which should support the use case
