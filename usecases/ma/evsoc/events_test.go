@@ -51,12 +51,11 @@ func (s *MaEVSOCSuite) Test_evMeasurementDataUpdate() {
 		Entity: s.mockRemoteEntity,
 	}
 	s.sut.evMeasurementDataUpdate(payload)
-	assert.False(s.T(), s.eventCalled)
+	assert.Empty(s.T(), s.events)
 
 	payload.Entity = s.evEntity
-	s.eventCalled = false
 	s.sut.evMeasurementDataUpdate(payload)
-	assert.False(s.T(), s.eventCalled)
+	assert.Empty(s.T(), s.events)
 
 	descData := &model.MeasurementDescriptionListDataType{
 		MeasurementDescriptionData: []model.MeasurementDescriptionDataType{
@@ -79,10 +78,8 @@ func (s *MaEVSOCSuite) Test_evMeasurementDataUpdate() {
 	_, fErr := rFeature.UpdateData(true, model.FunctionTypeMeasurementDescriptionListData, descData, nil, nil)
 	assert.Nil(s.T(), fErr)
 
-	s.eventCalled = false
-
 	s.sut.evMeasurementDataUpdate(payload)
-	assert.False(s.T(), s.eventCalled)
+	assert.Empty(s.T(), s.events)
 
 	data := &model.MeasurementListDataType{
 		MeasurementData: []model.MeasurementDataType{
@@ -102,7 +99,6 @@ func (s *MaEVSOCSuite) Test_evMeasurementDataUpdate() {
 	}
 
 	payload.Data = data
-	s.eventCalled = false
 
 	s.sut.evMeasurementDataUpdate(payload)
 	assert.ElementsMatch(s.T(), []api.EventType{DataUpdateStateOfCharge, DataUpdateStateOfHealth, DataUpdateTravelRange}, s.events)
