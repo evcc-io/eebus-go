@@ -1,12 +1,12 @@
 package roomtemperature
 
 import (
+	"math"
 	"slices"
 
 	"github.com/evcc-io/eebus-go/api"
 	"github.com/evcc-io/eebus-go/features/client"
 	ucapi "github.com/evcc-io/eebus-go/usecases/api"
-	"github.com/evcc-io/ship-go/logging"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
 	"github.com/evcc-io/spine-go/util"
@@ -127,6 +127,7 @@ func (e *RoomTemperature) SetpointConstraints(entity spineapi.EntityRemoteInterf
 //
 // The returned message counter and the resultCB let the caller observe the
 // device result: a non-zero ResultData.ErrorNumber signals a rejected write.
+// A non-nil resultCB also enables a setpoint read request on success to pick up any device rounding.
 func (e *RoomTemperature) WriteSetpoint(
 	entity spineapi.EntityRemoteInterface,
 	mode ucapi.HvacOperationModeType,
@@ -151,7 +152,9 @@ func (e *RoomTemperature) WriteSetpoint(
 }
 
 // write the room temperature setpoint in degree Celsius by setpoint id,
-// e.g. for a setpoint only used by the auto mode
+// e.g. for a setpoint only used by the auto mode.
+//
+// A non-nil resultCB also enables a setpoint read request on success to pick up any device rounding.
 func (e *RoomTemperature) WriteSetpointForId(
 	entity spineapi.EntityRemoteInterface,
 	id uint,
@@ -186,8 +189,12 @@ func (e *RoomTemperature) writeSetpoint(
 		return nil, err
 	}
 
-	if data, err := sp.GetSetpointForId(setpointId); err == nil &&
-		data.IsSetpointChangeable != nil && !*data.IsSetpointChangeable {
+	// A description can arrive before the list containing the changeability flag.
+	current, err := sp.GetSetpointDataForFilter(model.SetpointDataType{SetpointId: &setpointId})
+	if err != nil || len(current) != 1 {
+		return nil, api.ErrDataNotAvailable
+	}
+	if current[0].IsSetpointChangeable != nil && !*current[0].IsSetpointChangeable {
 		return nil, api.ErrNotSupported
 	}
 
@@ -201,9 +208,15 @@ func (e *RoomTemperature) writeSetpoint(
 		return nil, err
 	}
 
-	if c, err := sp.GetSetpointConstraintsForId(setpointId); err == nil &&
-		(c.SetpointRangeMin != nil && value < c.SetpointRangeMin.GetValue() ||
-			c.SetpointRangeMax != nil && value > c.SetpointRangeMax.GetValue()) {
+	constraints, err := sp.GetSetpointConstraintsForFilter(model.SetpointConstraintsDataType{SetpointId: &setpointId})
+	if err != nil || len(constraints) != 1 {
+		return nil, api.ErrDataNotAvailable
+	}
+	minimum, maximum := constraints[0].SetpointRangeMin, constraints[0].SetpointRangeMax
+	if minimum == nil || minimum.Number == nil || maximum == nil || maximum.Number == nil {
+		return nil, api.ErrDataNotAvailable
+	}
+	if math.IsNaN(value) || math.IsInf(value, 0) || value < minimum.GetValue() || value > maximum.GetValue() {
 		return nil, api.ErrDataInvalid
 	}
 
@@ -214,31 +227,25 @@ func (e *RoomTemperature) writeSetpoint(
 		},
 	}
 
-	msgCounter, err := sp.WriteSetpointListData(data, nil, nil)
-	registerResultCallback(sp, msgCounter, resultCB)
-
-	return msgCounter, err
-}
-
-// register a response callback that surfaces the device result of a write to
-// the caller, so a non-zero ResultData.ErrorNumber can be treated as a rejection
-func registerResultCallback(
-	sp *client.Setpoint,
-	msgCounter *model.MsgCounterType,
-	resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType),
-) {
-	if resultCB == nil || msgCounter == nil {
-		return
-	}
-
-	cb := func(msg spineapi.ResponseMessage) {
-		if response, ok := msg.Data.(*model.ResultDataType); ok {
-			resultCB(*response, *msgCounter)
+	var onResult func(model.ResultDataType, model.MsgCounterType)
+	if resultCB != nil {
+		onResult = func(result model.ResultDataType, counter model.MsgCounterType) {
+			// Read back the value the device accepted, which may have been rounded.
+			if result.ErrorNumber != nil && *result.ErrorNumber == model.ErrorNumberTypeNoError {
+				_, _ = sp.RequestSetpoints(nil, nil)
+			}
+			resultCB(result, counter)
 		}
 	}
-	if err := sp.AddResponseCallback(*msgCounter, cb); err != nil {
-		logging.Log().Debugf("failed to add response callback for msgCounter %v: %v", *msgCounter, err)
+
+	msgCounter, err := sp.WriteSetpointListDataWithResult(data, nil, nil, onResult)
+	if err != nil {
+		return nil, err
 	}
+	if msgCounter == nil {
+		return nil, api.ErrDataInvalid
+	}
+	return msgCounter, nil
 }
 
 // return the ids of the setpoints related to the system function
@@ -288,18 +295,26 @@ func (e *RoomTemperature) setpointIdForMode(
 		return 0, err
 	}
 
-	// several operation modes may share a type, e.g. across system functions
+	// Modes sharing a type must agree on one target within this system function.
+	var target *model.SetpointIdType
 	for _, desc := range modeDescriptions {
 		for _, relation := range relations {
-			if desc.OperationModeId != nil && relation.OperationModeId != nil &&
-				*relation.OperationModeId == *desc.OperationModeId &&
-				len(relation.SetpointId) == 1 {
-				return relation.SetpointId[0], nil
+			if desc.OperationModeId == nil || relation.OperationModeId == nil ||
+				*relation.OperationModeId != *desc.OperationModeId {
+				continue
+			}
+			for _, id := range relation.SetpointId {
+				if target != nil && *target != id {
+					return 0, api.ErrDataNotAvailable
+				}
+				target = &id
 			}
 		}
 	}
-
-	return 0, api.ErrDataNotAvailable
+	if target == nil {
+		return 0, api.ErrDataNotAvailable
+	}
+	return *target, nil
 }
 
 // return the types of the operation modes related to the given setpoint

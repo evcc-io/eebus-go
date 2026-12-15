@@ -68,6 +68,17 @@ func (s *Setpoint) WriteSetpointListData(
 	deleteSelectors *model.SetpointListDataSelectorsType,
 	deleteElements *model.SetpointDataElementsType,
 ) (*model.MsgCounterType, error) {
+	return s.WriteSetpointListDataWithResult(data, deleteSelectors, deleteElements, nil)
+}
+
+// WriteSetpointListDataWithResult writes setpoints and optionally reports the
+// device result. If a full write is rejected, any cache rollback precedes the callback.
+func (s *Setpoint) WriteSetpointListDataWithResult(
+	data []model.SetpointDataType,
+	deleteSelectors *model.SetpointListDataSelectorsType,
+	deleteElements *model.SetpointDataElementsType,
+	resultCB func(model.ResultDataType, model.MsgCounterType),
+) (*model.MsgCounterType, error) {
 	if len(data) == 0 {
 		return nil, api.ErrMissingData
 	}
@@ -98,9 +109,15 @@ func (s *Setpoint) WriteSetpointListData(
 		updateData := &model.SetpointListDataType{
 			SetpointData: data,
 		}
-		if mergedData, err := s.featureRemote.UpdateData(false, model.FunctionTypeSetpointListData, updateData, nil, delFilter); err == nil {
-			data = mergedData.([]model.SetpointDataType)
+		mergedData, err := s.mergeFullList(model.FunctionTypeSetpointListData, updateData, nil, delFilter)
+		if err != nil {
+			return nil, err
 		}
+		merged, ok := mergedData.([]model.SetpointDataType)
+		if !ok {
+			return nil, api.ErrDataInvalid
+		}
+		data = merged
 	}
 
 	cmd := model.CmdType{
@@ -108,11 +125,24 @@ func (s *Setpoint) WriteSetpointListData(
 			SetpointData: data,
 		},
 	}
+	var responseCB func(spineapi.ResponseMessage)
+	if resultCB != nil {
+		responseCB = func(msg spineapi.ResponseMessage) {
+			if result, ok := msg.Data.(*model.ResultDataType); ok {
+				resultCB(*result, msg.MsgCounterReference)
+			}
+		}
+	}
+
 	if filters != nil {
 		cmd.Filter = filters
 		cmd.Function = util.Ptr(model.FunctionTypeSetpointListData)
-		return s.remoteDevice.Sender().Write(s.featureLocal.Address(), s.featureRemote.Address(), cmd)
+		msgCounter, err := s.remoteDevice.Sender().Write(s.featureLocal.Address(), s.featureRemote.Address(), cmd)
+		if err == nil && msgCounter != nil && responseCB != nil {
+			s.addWriteResponseCallback(*msgCounter, responseCB)
+		}
+		return msgCounter, err
 	}
 
-	return s.writeFullList(model.FunctionTypeSetpointListData, cmd.SetpointListData, cmd)
+	return s.writeFullListWithResponse(model.FunctionTypeSetpointListData, cmd.SetpointListData, cmd, responseCB)
 }
