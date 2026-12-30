@@ -11,6 +11,16 @@ import (
 	"github.com/evcc-io/spine-go/util"
 )
 
+// LimitFilter matches the phase current limits of a limit category and scope
+func LimitFilter(category model.LoadControlCategoryType, scope model.ScopeTypeType) model.LoadControlLimitDescriptionDataType {
+	return model.LoadControlLimitDescriptionDataType{
+		LimitType:     util.Ptr(model.LoadControlLimitTypeTypeMaxValueLimit),
+		LimitCategory: util.Ptr(category),
+		Unit:          util.Ptr(model.UnitOfMeasurementTypeA),
+		ScopeType:     util.Ptr(scope),
+	}
+}
+
 // return the min, max, default limits for each phase of the connected EV
 //
 // possible errors:
@@ -31,12 +41,7 @@ func (e *EVLimit) CurrentLimits(entity spineapi.EntityRemoteInterface) (map[mode
 		return nil, nil, nil, err
 	}
 
-	filter := model.LoadControlLimitDescriptionDataType{
-		LimitType:     util.Ptr(model.LoadControlLimitTypeTypeMaxValueLimit),
-		LimitCategory: util.Ptr(e.category),
-		Unit:          util.Ptr(model.UnitOfMeasurementTypeA),
-		ScopeType:     util.Ptr(e.scope),
-	}
+	filter := LimitFilter(e.category, e.scope)
 
 	limitDescs, err := lc.GetLimitDescriptionsForFilter(filter)
 	if err != nil {
@@ -81,12 +86,7 @@ func (e *EVLimit) LoadControlLimits(entity spineapi.EntityRemoteInterface) (
 		return nil, api.ErrNoCompatibleEntity
 	}
 
-	filter := model.LoadControlLimitDescriptionDataType{
-		LimitType:     util.Ptr(model.LoadControlLimitTypeTypeMaxValueLimit),
-		LimitCategory: util.Ptr(e.category),
-		Unit:          util.Ptr(model.UnitOfMeasurementTypeA),
-		ScopeType:     util.Ptr(e.scope),
-	}
+	filter := LimitFilter(e.category, e.scope)
 	return internal.LoadControlLimits(e.LocalEntity, entity, filter)
 }
 
@@ -127,12 +127,7 @@ func (e *EVLimit) WriteLoadControlLimits(
 		return nil, api.ErrNoCompatibleEntity
 	}
 
-	filter := model.LoadControlLimitDescriptionDataType{
-		LimitType:     util.Ptr(model.LoadControlLimitTypeTypeMaxValueLimit),
-		LimitCategory: util.Ptr(e.category),
-		Unit:          util.Ptr(model.UnitOfMeasurementTypeA),
-		ScopeType:     util.Ptr(e.scope),
-	}
+	filter := LimitFilter(e.category, e.scope)
 	return internal.WriteLoadControlPhaseLimits(e.LocalEntity, entity, filter, limits, resultCB)
 }
 
