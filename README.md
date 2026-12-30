@@ -95,6 +95,12 @@ Grid use cases for the CEM, which receives tariffs from the energy service provi
 
 `features/server` adds the `IncentiveTable` server feature used by this use case.
 
+### Extended use cases
+
+| Use case | Package | Remote actor | Functionality |
+|---|---|---|---|
+| Overload Protection by EV Charging Current Curtailment (OPEV) | `usecases/cem/opev` | EV | write the limits together with the OSCEV recommendations in a single message, as separate writes can revert each other on devices without partial write support ([#237](https://github.com/evcc-io/eebus-go/pull/237)) |
+
 ## Introduction
 
 This library provides a foundation for implementing [EEBUS](https://eebus.org) use cases in [go](https://golang.org). It uses the SHIP implementation [ship-go](https://github.com/evcc-io/ship-go) and the SPINE implementation [spine-go](https://github.com/evcc-io/spine-go).
