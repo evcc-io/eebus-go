@@ -244,6 +244,16 @@ func WriteLoadControlPhaseLimits(
 	return WriteLoadControlCombinedPhaseLimits(localEntity, remoteEntity, PhaseLimits{filter, limits}, PhaseLimits{}, resultCB)
 }
 
+// PhaseLimitFilter matches the phase current limits of a limit category and scope
+func PhaseLimitFilter(category model.LoadControlCategoryType, scope model.ScopeTypeType) model.LoadControlLimitDescriptionDataType {
+	return model.LoadControlLimitDescriptionDataType{
+		LimitType:     util.Ptr(model.LoadControlLimitTypeTypeMaxValueLimit),
+		LimitCategory: util.Ptr(category),
+		Unit:          util.Ptr(model.UnitOfMeasurementTypeA),
+		ScopeType:     util.Ptr(scope),
+	}
+}
+
 // PhaseLimits are the phase specific limits of the limit category matching Filter
 type PhaseLimits struct {
 	Filter model.LoadControlLimitDescriptionDataType
@@ -251,10 +261,6 @@ type PhaseLimits struct {
 }
 
 // send the limits of two categories to the remote EV in a single message
-//
-// Remotes without partial write support receive the full list on every write, merged from
-// the cached remote data. Separate writes can therefore revert each other if a notify for
-// an earlier write updates the cache in between.
 //
 // Returns ErrMissingData and sends nothing if none of the required limits can be written.
 // Optional limits that can not be written are skipped.

@@ -64,11 +64,11 @@ func (e *OPEV) WriteLoadControlLimitsWithRecommendations(
 
 	return internal.WriteLoadControlCombinedPhaseLimits(e.LocalEntity, entity,
 		internal.PhaseLimits{
-			Filter: evlimit.LimitFilter(model.LoadControlCategoryTypeObligation, model.ScopeTypeTypeOverloadProtection),
+			Filter: internal.PhaseLimitFilter(model.LoadControlCategoryTypeObligation, model.ScopeTypeTypeOverloadProtection),
 			Limits: obligations,
 		},
 		internal.PhaseLimits{
-			Filter: evlimit.LimitFilter(model.LoadControlCategoryTypeRecommendation, model.ScopeTypeTypeSelfConsumption),
+			Filter: internal.PhaseLimitFilter(model.LoadControlCategoryTypeRecommendation, model.ScopeTypeTypeSelfConsumption),
 			Limits: recommendations,
 		}, resultCB)
 }

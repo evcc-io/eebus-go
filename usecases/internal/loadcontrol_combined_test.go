@@ -12,18 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func phaseFilter(category model.LoadControlCategoryType, scope model.ScopeTypeType) model.LoadControlLimitDescriptionDataType {
-	return model.LoadControlLimitDescriptionDataType{
-		LimitType:     util.Ptr(model.LoadControlLimitTypeTypeMaxValueLimit),
-		LimitCategory: util.Ptr(category),
-		Unit:          util.Ptr(model.UnitOfMeasurementTypeA),
-		ScopeType:     util.Ptr(scope),
-	}
-}
-
 var (
-	obligation     = phaseFilter(model.LoadControlCategoryTypeObligation, model.ScopeTypeTypeOverloadProtection)
-	recommendation = phaseFilter(model.LoadControlCategoryTypeRecommendation, model.ScopeTypeTypeSelfConsumption)
+	obligation     = PhaseLimitFilter(model.LoadControlCategoryTypeObligation, model.ScopeTypeTypeOverloadProtection)
+	recommendation = PhaseLimitFilter(model.LoadControlCategoryTypeRecommendation, model.ScopeTypeTypeSelfConsumption)
 )
 
 func phaseLimits(filter model.LoadControlLimitDescriptionDataType, value float64) PhaseLimits {
@@ -119,8 +110,9 @@ func (s *InternalSuite) Test_WriteLoadControlCombinedPhaseLimits_Missing() {
 	s.T().Run("optional", func(t *testing.T) {
 		s.setupPhaseLimits(true)
 
+		unknown := PhaseLimitFilter(model.LoadControlCategoryTypeRecommendation, model.ScopeTypeTypeOverloadProtection)
 		_, err := WriteLoadControlCombinedPhaseLimits(s.localEntity, s.monitoredEntity,
-			phaseLimits(obligation, 14), PhaseLimits{}, nil)
+			phaseLimits(obligation, 14), phaseLimits(unknown, 14), nil)
 		assert.NoError(t, err)
 		assert.Len(t, s.sentMessages, 1)
 	})
