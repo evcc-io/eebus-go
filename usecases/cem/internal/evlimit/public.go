@@ -8,7 +8,6 @@ import (
 	"github.com/evcc-io/eebus-go/usecases/internal"
 	spineapi "github.com/evcc-io/spine-go/api"
 	"github.com/evcc-io/spine-go/model"
-	"github.com/evcc-io/spine-go/util"
 )
 
 // return the min, max, default limits for each phase of the connected EV
@@ -31,12 +30,7 @@ func (e *EVLimit) CurrentLimits(entity spineapi.EntityRemoteInterface) (map[mode
 		return nil, nil, nil, err
 	}
 
-	filter := model.LoadControlLimitDescriptionDataType{
-		LimitType:     util.Ptr(model.LoadControlLimitTypeTypeMaxValueLimit),
-		LimitCategory: util.Ptr(e.category),
-		Unit:          util.Ptr(model.UnitOfMeasurementTypeA),
-		ScopeType:     util.Ptr(e.scope),
-	}
+	filter := internal.PhaseLimitFilter(e.category, e.scope)
 
 	limitDescs, err := lc.GetLimitDescriptionsForFilter(filter)
 	if err != nil {
@@ -81,12 +75,7 @@ func (e *EVLimit) LoadControlLimits(entity spineapi.EntityRemoteInterface) (
 		return nil, api.ErrNoCompatibleEntity
 	}
 
-	filter := model.LoadControlLimitDescriptionDataType{
-		LimitType:     util.Ptr(model.LoadControlLimitTypeTypeMaxValueLimit),
-		LimitCategory: util.Ptr(e.category),
-		Unit:          util.Ptr(model.UnitOfMeasurementTypeA),
-		ScopeType:     util.Ptr(e.scope),
-	}
+	filter := internal.PhaseLimitFilter(e.category, e.scope)
 	return internal.LoadControlLimits(e.LocalEntity, entity, filter)
 }
 
@@ -127,12 +116,7 @@ func (e *EVLimit) WriteLoadControlLimits(
 		return nil, api.ErrNoCompatibleEntity
 	}
 
-	filter := model.LoadControlLimitDescriptionDataType{
-		LimitType:     util.Ptr(model.LoadControlLimitTypeTypeMaxValueLimit),
-		LimitCategory: util.Ptr(e.category),
-		Unit:          util.Ptr(model.UnitOfMeasurementTypeA),
-		ScopeType:     util.Ptr(e.scope),
-	}
+	filter := internal.PhaseLimitFilter(e.category, e.scope)
 	return internal.WriteLoadControlPhaseLimits(e.LocalEntity, entity, filter, limits, resultCB)
 }
 

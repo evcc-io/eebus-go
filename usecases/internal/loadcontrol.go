@@ -241,16 +241,76 @@ func WriteLoadControlPhaseLimits(
 	limits []ucapi.LoadLimitsPhase,
 	resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType),
 ) (*model.MsgCounterType, error) {
+	return WriteLoadControlCombinedPhaseLimits(localEntity, remoteEntity, PhaseLimits{filter, limits}, PhaseLimits{}, resultCB)
+}
+
+// PhaseLimitFilter matches the phase current limits of a limit category and scope
+func PhaseLimitFilter(category model.LoadControlCategoryType, scope model.ScopeTypeType) model.LoadControlLimitDescriptionDataType {
+	return model.LoadControlLimitDescriptionDataType{
+		LimitType:     util.Ptr(model.LoadControlLimitTypeTypeMaxValueLimit),
+		LimitCategory: util.Ptr(category),
+		Unit:          util.Ptr(model.UnitOfMeasurementTypeA),
+		ScopeType:     util.Ptr(scope),
+	}
+}
+
+// PhaseLimits are the phase specific limits of the limit category matching Filter
+type PhaseLimits struct {
+	Filter model.LoadControlLimitDescriptionDataType
+	Limits []ucapi.LoadLimitsPhase
+}
+
+// send the limits of two categories to the remote EV in a single message
+//
+// Returns ErrMissingData and sends nothing if none of the required limits can be written.
+// Optional limits that can not be written are skipped.
+func WriteLoadControlCombinedPhaseLimits(
+	localEntity spineapi.EntityLocalInterface,
+	remoteEntity spineapi.EntityRemoteInterface,
+	required, optional PhaseLimits,
+	resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType),
+) (*model.MsgCounterType, error) {
 	loadControl, err := client.NewLoadControl(localEntity, remoteEntity)
 	electricalConnection, err2 := client.NewElectricalConnection(localEntity, remoteEntity)
 	if err != nil || err2 != nil {
 		return nil, api.ErrNoCompatibleEntity
 	}
 
+	limitData := phaseLimitData(loadControl, electricalConnection, required)
+	if len(limitData) == 0 {
+		return nil, api.ErrMissingData
+	}
+	limitData = append(limitData, phaseLimitData(loadControl, electricalConnection, optional)...)
+
+	msgCounter, err := loadControl.WriteLimitData(limitData, nil, nil)
+
+	if resultCB != nil && msgCounter != nil {
+		cb := func(msg spineapi.ResponseMessage) {
+			response, ok := msg.Data.(*model.ResultDataType)
+			if ok {
+				resultCB(*response, *msgCounter)
+			}
+		}
+
+		if errCB := loadControl.AddResponseCallback(*msgCounter, cb); errCB != nil {
+			logging.Log().Debugf("Failed to add response callback for msgCounter %v: %v", *msgCounter, errCB)
+		}
+	}
+
+	return msgCounter, err
+}
+
+// phaseLimitData resolves the limit ids and permitted values of phase limits.
+// Phases without a changeable limit are skipped.
+func phaseLimitData(
+	loadControl *client.LoadControl,
+	electricalConnection *client.ElectricalConnection,
+	limits PhaseLimits,
+) []model.LoadControlLimitDataType {
 	var limitData []model.LoadControlLimitDataType
 
-	for _, phaseLimit := range limits {
-		limitDescriptions, err := loadControl.GetLimitDescriptionsForFilter(filter)
+	for _, phaseLimit := range limits.Limits {
+		limitDescriptions, err := loadControl.GetLimitDescriptionsForFilter(limits.Filter)
 		if err != nil || limitDescriptions == nil {
 			continue
 		}
@@ -316,20 +376,5 @@ func WriteLoadControlPhaseLimits(
 		limitData = append(limitData, newLimit)
 	}
 
-	msgCounter, err := loadControl.WriteLimitData(limitData, nil, nil)
-
-	if resultCB != nil && msgCounter != nil {
-		cb := func(msg spineapi.ResponseMessage) {
-			response, ok := msg.Data.(*model.ResultDataType)
-			if ok {
-				resultCB(*response, *msgCounter)
-			}
-		}
-
-		if errCB := loadControl.AddResponseCallback(*msgCounter, cb); errCB != nil {
-			logging.Log().Debugf("Failed to add response callback for msgCounter %v: %v", *msgCounter, errCB)
-		}
-	}
-
-	return msgCounter, err
+	return limitData
 }

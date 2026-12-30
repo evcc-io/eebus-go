@@ -58,6 +58,28 @@ type CemOPEVInterface interface {
 		resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType),
 	) (*model.MsgCounterType, error)
 
+	// send obligation limits together with OSCEV recommendation limits to the remote EV in a single message
+	//
+	// Use this instead of separate OPEV and OSCEV writes. On remotes without partial write
+	// support, separate writes can revert each other.
+	//
+	// parameters:
+	//   - entity: the entity of the EV
+	//   - obligations: phase specific OPEV limits, see WriteLoadControlLimits
+	//   - recommendations: phase specific OSCEV limits, may be empty
+	//   - resultCB: callback function for handling the result response
+	//
+	// The remote accepts or rejects both together.
+	//
+	// possible errors:
+	//   - ErrMissingData if no obligation limit can be written, nothing is sent then
+	//   - and others
+	WriteLoadControlLimitsWithRecommendations(
+		entity spineapi.EntityRemoteInterface,
+		obligations, recommendations []LoadLimitsPhase,
+		resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType),
+	) (*model.MsgCounterType, error)
+
 	// Scenario 2
 
 	// start sending heartbeat from the local CEM entity

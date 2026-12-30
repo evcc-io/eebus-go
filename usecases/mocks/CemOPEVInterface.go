@@ -726,3 +726,83 @@ func (_c *CemOPEVInterface_WriteLoadControlLimits_Call) RunAndReturn(run func(en
 	_c.Call.Return(run)
 	return _c
 }
+
+// WriteLoadControlLimitsWithRecommendations provides a mock function for the type CemOPEVInterface
+func (_mock *CemOPEVInterface) WriteLoadControlLimitsWithRecommendations(entity api.EntityRemoteInterface, obligations []api0.LoadLimitsPhase, recommendations []api0.LoadLimitsPhase, resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType)) (*model.MsgCounterType, error) {
+	ret := _mock.Called(entity, obligations, recommendations, resultCB)
+
+	if len(ret) == 0 {
+		panic("no return value specified for WriteLoadControlLimitsWithRecommendations")
+	}
+
+	var r0 *model.MsgCounterType
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(api.EntityRemoteInterface, []api0.LoadLimitsPhase, []api0.LoadLimitsPhase, func(result model.ResultDataType, msgCounter model.MsgCounterType)) (*model.MsgCounterType, error)); ok {
+		return returnFunc(entity, obligations, recommendations, resultCB)
+	}
+	if returnFunc, ok := ret.Get(0).(func(api.EntityRemoteInterface, []api0.LoadLimitsPhase, []api0.LoadLimitsPhase, func(result model.ResultDataType, msgCounter model.MsgCounterType)) *model.MsgCounterType); ok {
+		r0 = returnFunc(entity, obligations, recommendations, resultCB)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.MsgCounterType)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(api.EntityRemoteInterface, []api0.LoadLimitsPhase, []api0.LoadLimitsPhase, func(result model.ResultDataType, msgCounter model.MsgCounterType)) error); ok {
+		r1 = returnFunc(entity, obligations, recommendations, resultCB)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// CemOPEVInterface_WriteLoadControlLimitsWithRecommendations_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'WriteLoadControlLimitsWithRecommendations'
+type CemOPEVInterface_WriteLoadControlLimitsWithRecommendations_Call struct {
+	*mock.Call
+}
+
+// WriteLoadControlLimitsWithRecommendations is a helper method to define mock.On call
+//   - entity api.EntityRemoteInterface
+//   - obligations []api0.LoadLimitsPhase
+//   - recommendations []api0.LoadLimitsPhase
+//   - resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType)
+func (_e *CemOPEVInterface_Expecter) WriteLoadControlLimitsWithRecommendations(entity interface{}, obligations interface{}, recommendations interface{}, resultCB interface{}) *CemOPEVInterface_WriteLoadControlLimitsWithRecommendations_Call {
+	return &CemOPEVInterface_WriteLoadControlLimitsWithRecommendations_Call{Call: _e.mock.On("WriteLoadControlLimitsWithRecommendations", entity, obligations, recommendations, resultCB)}
+}
+
+func (_c *CemOPEVInterface_WriteLoadControlLimitsWithRecommendations_Call) Run(run func(entity api.EntityRemoteInterface, obligations []api0.LoadLimitsPhase, recommendations []api0.LoadLimitsPhase, resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType))) *CemOPEVInterface_WriteLoadControlLimitsWithRecommendations_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 api.EntityRemoteInterface
+		if args[0] != nil {
+			arg0 = args[0].(api.EntityRemoteInterface)
+		}
+		var arg1 []api0.LoadLimitsPhase
+		if args[1] != nil {
+			arg1 = args[1].([]api0.LoadLimitsPhase)
+		}
+		var arg2 []api0.LoadLimitsPhase
+		if args[2] != nil {
+			arg2 = args[2].([]api0.LoadLimitsPhase)
+		}
+		var arg3 func(result model.ResultDataType, msgCounter model.MsgCounterType)
+		if args[3] != nil {
+			arg3 = args[3].(func(result model.ResultDataType, msgCounter model.MsgCounterType))
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *CemOPEVInterface_WriteLoadControlLimitsWithRecommendations_Call) Return(msgCounterType *model.MsgCounterType, err error) *CemOPEVInterface_WriteLoadControlLimitsWithRecommendations_Call {
+	_c.Call.Return(msgCounterType, err)
+	return _c
+}
+
+func (_c *CemOPEVInterface_WriteLoadControlLimitsWithRecommendations_Call) RunAndReturn(run func(entity api.EntityRemoteInterface, obligations []api0.LoadLimitsPhase, recommendations []api0.LoadLimitsPhase, resultCB func(result model.ResultDataType, msgCounter model.MsgCounterType)) (*model.MsgCounterType, error)) *CemOPEVInterface_WriteLoadControlLimitsWithRecommendations_Call {
+	_c.Call.Return(run)
+	return _c
+}
